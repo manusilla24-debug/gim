@@ -1334,18 +1334,21 @@ function applyRoutineAccent() {
 
 function renderStats() {
   const sessions = state.sessions;
-  $('statSessions').textContent = nf0.format(trainingDays().length);
-
   const last = sessions[0];
-  const statLast = $('statLast');
-  if (last) {
-    statLast.replaceChildren(
-      document.createTextNode(relativeDay(last.iso)),
-      el('span', { class: 'stat__note', text: last.code + ' · ' + last.name })
-    );
-  } else {
-    statLast.textContent = 'Sin registrar';
-  }
+  const days = nf0.format(trainingDays().length);
+  [['statSessions', 'statLast'], ['historyStatSessions', 'historyStatLast']].forEach(([countId, lastId]) => {
+    const count = $(countId);
+    const recent = $(lastId);
+    count.textContent = days;
+    if (last) {
+      recent.replaceChildren(
+        document.createTextNode(relativeDay(last.iso)),
+        el('span', { class: 'stat__note', text: last.code + ' · ' + last.name })
+      );
+    } else {
+      recent.textContent = 'Sin registrar';
+    }
+  });
 
   $('historyCount').textContent = sessions.length === 0
     ? 'Sin sesiones'
@@ -1630,7 +1633,20 @@ function renderCalendar() {
     if (key === today) classes.push('calendar__day--today');
     if (routineIds.length) classes.push('calendar__day--marked');
     const description = labels.length ? ': ' + labels.join('; ') : ': sin entrenamiento registrado';
-    const markers = routineIds.length ? calendarRing(routineIds, 'calendar__ring') : null;
+    const markers = routineIds.length ? el('span', {
+      class: 'calendar__labels' + (routineIds.length > 2 ? ' calendar__labels--dense' : ''),
+      'data-count': String(routineIds.length),
+      'aria-hidden': 'true'
+    }, routineIds.map(id => {
+      const routine = ROUTINE_BY_ID.get(id);
+      return el('span', {
+        class: 'calendar__label calendar__label--' + id,
+        title: routine ? 'Bloque ' + routine.code + ' · ' + routine.name : 'Otros'
+      },
+        el('span', { class: 'calendar__label-code', text: routine ? routine.code + ' · ' : 'O · ' }),
+        el('span', { class: 'calendar__label-name', text: routine ? routine.name : 'Otros' })
+      );
+    })) : null;
     cells.push(el('li', { class: 'calendar__cell' },
       el(records.length ? 'button' : 'span', {
         class: classes.join(' '),
@@ -1639,7 +1655,10 @@ function renderCalendar() {
         'aria-current': key === today ? 'date' : null,
         'aria-label': dayLong.format(date) + (outsideMonth ? (day < 1 ? ' · mes anterior' : ' · mes siguiente') : '')
           + description + (records.length ? '. Ver en el historial' : '')
-      }, String(date.getDate()), markers)
+      },
+        el('span', { class: 'calendar__number', text: String(date.getDate()), 'aria-hidden': 'true' }),
+        markers
+      )
     ));
   }
   $('calendarGrid').replaceChildren(...cells);
@@ -2045,7 +2064,10 @@ function renderExerciseFilter() {
 
   select.replaceChildren(...groups);
   select.disabled = false;
-  if (!chartExercise || !counts.has(chartExercise)) chartExercise = withData[0][0];
+  if (!chartExercise || !counts.has(chartExercise)) {
+    const initialExercise = ROUTINE_BY_ID.get('a').exercises.find(exercise => exercise.id === 'a1').name;
+    chartExercise = counts.has(initialExercise) ? initialExercise : withData[0][0];
+  }
   select.value = chartExercise;
 }
 
@@ -3135,12 +3157,12 @@ async function removeUser(id) {
 
 /* --- Pestañas ----------------------------------------------------------- */
 
-const TABS = ['inicio', 'registro', 'progreso', 'historial'];
-const VIEWS = TABS.concat('calendario');
+const TABS = ['inicio', 'registro', 'calendario', 'historial'];
+const VIEWS = TABS;
 
 function tabFromHash() {
   const name = decodeURIComponent(location.hash.replace('#', ''));
-  return VIEWS.includes(name) ? name : TABS[0];
+  return name === 'progreso' ? 'historial' : VIEWS.includes(name) ? name : TABS[0];
 }
 
 function iconPencil() {
@@ -3164,7 +3186,9 @@ function historyEntryLabel(session, entry) {
 }
 
 function selectTab(name, focus) {
+  if (name === 'progreso') name = 'historial';
   if (!VIEWS.includes(name)) name = TABS[0];
+  const changed = $(name).hidden;
   const calendarOpen = name === 'calendario';
   TABS.forEach(id => {
     const tab = $('tab-' + id);
@@ -3172,13 +3196,12 @@ function selectTab(name, focus) {
     const selected = id === name;
     tab.setAttribute('aria-selected', String(selected));
     tab.tabIndex = selected ? 0 : -1;
-    panel.hidden = calendarOpen || !selected;
+    panel.hidden = !selected;
   });
-  $('calendario').hidden = !calendarOpen;
-  $('calendarToggle').setAttribute('aria-pressed', String(calendarOpen));
-  $('calendarToggle').setAttribute('aria-label', calendarOpen ? 'Cerrar calendario' : 'Abrir calendario');
-  if (focus) (calendarOpen ? $('calendario') : $('tab-' + name)).focus();
-  if (name === 'progreso') renderProgress();
+  $('skipContent').setAttribute('href', '#' + name);
+  if (focus) $('tab-' + name).focus();
+  if (name === 'historial') renderProgress();
+  if (changed) window.scrollTo({ top: 0, behavior: 'instant' });
   if (calendarOpen) renderCalendar();
 
   // El accesorio de la app instalada abre directamente una sección.
@@ -3245,7 +3268,7 @@ function applyTheme(theme) {
   document.documentElement.dataset.theme = theme;
   try { localStorage.setItem(THEME_KEY, theme); } catch (e) { /* sin persistencia */ }
   syncThemeButton();
-  if (!$('progreso').hidden) {
+  if (!$('historial').hidden) {
     paintChart();
     paintComparisonChart();
   }
@@ -3262,7 +3285,7 @@ function renderAll() {
   renderHistory();
   renderCalendar();
   renderHome();
-  if (!$('progreso').hidden) renderProgress();
+  if (!$('historial').hidden) renderProgress();
 }
 
 function bindEvents() {
@@ -3437,9 +3460,6 @@ function bindEvents() {
   $('saveDraft').addEventListener('click', () => { save(); toast('Registro guardado'); });
   $('clearDraft').addEventListener('click', clearDraft);
 
-  $('calendarToggle').addEventListener('click', () => {
-    selectTab($('calendario').hidden ? 'calendario' : 'registro', true);
-  });
   $('weekPrevious').addEventListener('click', () => moveWeek(-1));
   $('weekNext').addEventListener('click', () => moveWeek(1));
   $('weekToday').addEventListener('click', () => {
@@ -3514,9 +3534,10 @@ function bindEvents() {
     tab.addEventListener('click', () => selectTab(id));
     tab.addEventListener('keydown', event => {
       const step = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0;
-      if (!step) return;
+      if (!step && event.key !== 'Home' && event.key !== 'End') return;
       event.preventDefault();
-      const index = (TABS.indexOf(id) + step + TABS.length) % TABS.length;
+      const index = event.key === 'Home' ? 0 : event.key === 'End' ? TABS.length - 1
+        : (TABS.indexOf(id) + step + TABS.length) % TABS.length;
       selectTab(TABS[index], true);
     });
   });
@@ -3563,7 +3584,7 @@ function bindEvents() {
   const observer = new ResizeObserver(() => {
     clearTimeout(resizeTimer);
     resizeTimer = setTimeout(() => {
-      if (!$('progreso').hidden) {
+      if (!$('historial').hidden) {
         paintChart();
         paintComparisonChart();
       }
@@ -3582,7 +3603,7 @@ function bindEvents() {
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
     if (document.documentElement.dataset.theme) return;
     syncThemeButton();
-    if (!$('progreso').hidden) {
+    if (!$('historial').hidden) {
       paintChart();
       paintComparisonChart();
     }

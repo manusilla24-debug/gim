@@ -199,5 +199,26 @@ vm.runInContext(`(async () => {
   assert.equal(state.sessions[0].entries[0].sets, '');
   assert.equal(state.sessions[0].entries[0].reps, '');
   assert.equal(state.sessions[0].volume, 0);
+  // La selección inicial prioriza banca aunque otro ejercicio tenga más sesiones.
+  state = emptyLog();
+  state.sessions = [
+    { entries: [record('a4', 'Extensión de tríceps')] },
+    { entries: [record('a4', 'Extensión de tríceps'), record('a1', 'Press de banca inclinado')] }
+  ];
+  chartExercise = null;
+  renderExerciseFilter();
+  assert.equal(chartExercise, 'Press de banca inclinado');
+  assert.equal(document.getElementById('exerciseFilter').value, 'Press de banca inclinado');
+  chartExercise = 'Extensión de tríceps';
+  renderExerciseFilter();
+  assert.equal(chartExercise, 'Extensión de tríceps'); // Conserva una selección manual.
+  state.sessions = [{ entries: [record('a4', 'Extensión de tríceps')] }];
+  chartExercise = null;
+  renderExerciseFilter();
+  assert.equal(chartExercise, 'Extensión de tríceps'); // Sin banca usa un ejercicio con datos.
+  state.sessions = [];
+  renderExerciseFilter();
+  assert.equal(chartExercise, null);
+  assert.equal(document.getElementById('exerciseFilter').disabled, true);
 })()`, context).then(() => console.log('Bloque E: historial, reutilización, campos, recarga, comparación y aislamiento OK.'))
   .catch(error => { console.error(error); process.exitCode = 1; });

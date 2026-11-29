@@ -36,25 +36,43 @@ vm.runInContext(`
 `, context);
 const days = () => hosts.calendarGrid.children.map(cell => cell.children[0]);
 assert.equal(days().length, 42);
-assert.equal(days()[0].children[0], '26');
+assert.equal(days()[0].children[0].textContent, '26');
 assert.match(days()[0].attrs['aria-label'], /octubre.*mes anterior/);
 assert.match(days()[0].className, /calendar__day--outside/);
 assert.equal(days()[0].tag, 'button');
-assert.equal(days()[0].children[1].children.length, 2); // gimnasio + Otros
+assert.equal(days()[0].children[1].children.length, 2); // etiquetas de gimnasio + Otros
 days()[0].events.click();
 assert.equal(vm.runInContext('opened', context), '2026-10-26');
-assert.equal(days()[6].children[0], '1');
+assert.equal(days()[6].children[0].textContent, '1');
 assert.doesNotMatch(days()[6].className, /calendar__day--outside/);
-assert.equal(days()[36].children[0], '1');
+assert.equal(days()[36].children[0].textContent, '1');
 assert.match(days()[36].attrs['aria-label'], /diciembre.*mes siguiente.*Otros/);
 assert.equal(days()[36].children[1].children.length, 1);
-assert.equal(days()[41].children[0], '6');
+assert.equal(days()[41].children[0].textContent, '6');
 vm.runInContext('calendarMonth = new Date(2027, 0, 1); renderCalendar();', context);
-assert.equal(days()[0].children[0], '28');
+assert.equal(days()[0].children[0].textContent, '28');
 assert.match(days()[0].attrs['aria-label'], /diciembre.*mes anterior/);
 vm.runInContext('calendarMonth = new Date(2024, 1, 1); renderCalendar();', context);
 assert.equal(days().filter(day => !day.className.includes('calendar__day--outside')).length, 29);
 vm.runInContext('calendarMonth = new Date(2027, 1, 1); renderCalendar();', context);
 assert.equal(days().length, 28); // mes completo de lunes a domingo: no añade semanas vacías
 assert.equal(days().filter(day => day.className.includes('calendar__day--outside')).length, 0);
-console.log('Calendario: semanas completas, fechas adyacentes, círculos, historial, año nuevo y febrero OK.');
+vm.runInContext(`
+  state.sessions = [
+    { iso: '2026-10-26T12:00:00', routineId: 'b' },
+    { iso: '2026-10-26T13:00:00', routineId: 'd' },
+    { iso: '2026-10-26T14:00:00', routineId: 'b' }
+  ];
+  calendarMonth = new Date(2026, 10, 1);
+  renderCalendar();
+`, context);
+const labels = days()[0].children[1];
+assert.equal(labels.children.length, 3); // el bloque B repetido no duplica etiqueta
+assert.match(labels.className, /calendar__labels--dense/);
+assert.deepEqual(labels.children.map(label => label.children.map(part => part.textContent).join('')), ['B · Espalda y bíceps', 'D · Pierna', 'O · Otros']);
+assert.deepEqual(labels.children.map(label => label.children[0].textContent), ['B · ', 'D · ', 'O · ']);
+assert.match(labels.children[0].className, /calendar__label--b/);
+assert.match(labels.children[1].className, /calendar__label--d/);
+assert.match(labels.children[2].className, /calendar__label--others/);
+assert.match(days()[0].attrs['aria-label'], /Espalda y bíceps.*Pierna.*Otros/);
+console.log('Calendario: casillas, etiquetas múltiples, bloques repetidos, fechas adyacentes, historial y febrero OK.');

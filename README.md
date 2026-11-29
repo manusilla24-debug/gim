@@ -14,6 +14,8 @@ Interfaz inspirada en Liquid Glass de iOS: superficies translúcidas, reflejos
 suaves, tarjetas y controles redondeados, temas claro y oscuro y emojis puntuales
 en Inicio. Usa tipografía del sistema (la de Apple en iPhone), sin descargar
 fuentes. Mantiene las funciones, el formato de datos y el uso sin conexión.
+El tema claro usa tarjetas blancas más opacas, contornos gris azulado y sombras
+suaves sobre un fondo gris claro para distinguir mejor superficies y controles.
 El tema oscuro utiliza fondo negro puro y superficies de cristal gris neutro.
 El desenfoque se limita a cabecera, selector de atleta y barra de acciones;
 sin soporte de `backdrop-filter` se conserva el fondo tintado y legible.
@@ -24,6 +26,17 @@ Referencias visuales de código abierto consultadas:
 [liquid-glass](https://github.com/dpawlikowski/liquid-glass). La implementación
 es CSS propio; no incorpora código ni dependencias de estos proyectos.
 
+## Navegación
+
+La barra inferior flota en una cápsula redondeada, separada de los bordes y con
+espacio reservado para no tapar el final del contenido. Usa iconos vectoriales,
+incluida una mancuerna con discos redondeados en Entrenar. Da acceso a **Inicio, Entrenar, Calendario e Historial**, en
+ese orden. Inicio reúne la recomendación, estadísticas, semana, última sesión,
+récords y resumen. Entrenar contiene el selector de bloques y su rutina.
+Calendario reúne el mes, el ritmo de las últimas 16 semanas y las marcas de Otros.
+Historial empieza por progresión y comparación, continúa con el resumen y termina
+con todas las sesiones. El enlace antiguo `#progreso` abre ahora Historial.
+
 ## Funciones
 
 - **Inicio personal**: recomienda el bloque cuya última sesión es más antigua.
@@ -32,7 +45,7 @@ es CSS propio; no incorpora código ni dependencias de estos proyectos.
   A, B, C y D. Puedes elegir cualquiera y registrar varios el mismo día. La
   recomendación se recalcula al terminar, eliminar o importar sesiones y al abrir
   la app; no usa los borradores ni las marcas de Otros. Muestra actividad reciente, mejores
-  cargas y un mapa de constancia de las últimas 16 semanas, que marca los días
+  cargas. En Calendario hay un mapa de constancia de las últimas 16 semanas, que marca los días
   entrenados sin sumar kilos. Las letras de los
   días acompañan a cada fila y rotan para que hoy siempre quede abajo.
   Encima de «Tu referencia» hay un calendario semanal de lunes a domingo:
@@ -62,7 +75,9 @@ es CSS propio; no incorpora código ni dependencias de estos proyectos.
 
 - **Varios atletas**: al abrir se elige quién entrena. Cada uno tiene su propio
   ciclo, borrador e historial. Se pueden añadir, renombrar y eliminar.
-- **Progresión** por ejercicio: carga máxima de cada sesión, con mejor marca,
+- **Progresión** empieza por Press de banca inclinado si tiene datos; si no,
+  selecciona un ejercicio con registros. Conserva los cambios manuales de ejercicio
+  mientras usas la app. Muestra la carga máxima de cada sesión, con mejor marca,
   última carga y variación. «Ver tabla» muestra la fecha, el bloque, la carga y
   las notas del ejercicio seleccionado en cada sesión. En **Fondos**, el gráfico,
   las fichas y las tablas usan la media de repeticiones por serie. Anota en Notas
@@ -76,18 +91,24 @@ es CSS propio; no incorpora código ni dependencias de estos proyectos.
   y el nombre y el enfoque del día a su derecha.
 - **Color por bloque**: pecho y tríceps usa naranja, espalda y bíceps azul,
   hombro y abdomen verde, y pierna rojo mientras se registra cada entrenamiento.
-- **Calendario**: muestra los días entrenados con un círculo del color del bloque
-  realizado; permite consultar también meses anteriores.
-  Completa la primera y última semana con fechas del mes anterior y siguiente.
-  Esas fechas y sus círculos aparecen atenuados, conservando el acceso a las
+- **Calendario**: cada día tiene su casilla, el número arriba a la izquierda y
+  etiquetas rectangulares con la letra, el nombre y el color de cada bloque
+  realizado o de Otros. En móvil se ve también el mes completo en siete columnas:
+  cada casilla contiene la fecha arriba a la izquierda y puntos de 9 px con los colores de los bloques
+  realizados y de Otros, sin letras diminutas ni una agenda que haya que recorrer.
+  La leyenda queda justo debajo del mes y tocar un día entrenado abre su historial.
+  En escritorio se mantiene la cuadrícula con etiquetas de letra y nombre completo.
+  El calendario permite consultar también meses anteriores.
+  En escritorio completa la primera y última semana con fechas del mes anterior y siguiente.
+  Esas fechas y sus etiquetas aparecen atenuadas, conservando el acceso a las
   sesiones para consultar una semana completa sin cambiar de mes.
   Debajo está **Otros**: «Marcar un día» abre un diálogo con el selector de fecha
   nativo del dispositivo. Permite marcar o desmarcar una fecha pasada o actual
   en morado, sin nombres, notas ni entradas en el historial. Solo se guarda la
   fecha por atleta, también en las copias JSON. No cuenta como sesión ni cambia
-  el ciclo, el ritmo o las estadísticas. Los calendarios mensual y
-  semanal dividen el círculo en segmentos iguales por bloque y Otros: gimnasio
-  y Otros usan dos mitades; varios bloques usan sus respectivos colores.
+  el ciclo, el ritmo o las estadísticas. El calendario mensual muestra una etiqueta por bloque y otra para Otros;
+  repetir un bloque el mismo día no duplica su etiqueta. El semanal conserva
+  los círculos divididos en segmentos por bloque y Otros.
   Tocar un día entrenado abre sus sesiones en el historial, restablece el orden
   por fecha y las enmarca durante cinco segundos con el color actual de la
   interfaz. Si hay varias sesiones ese día, se resaltan todas.
@@ -268,6 +289,7 @@ node tests/training-days.test.cjs
 node tests/custom-training.test.cjs
 node tests/recommendation.test.cjs
 node tests/offline.test.cjs
+node tests/navigation.test.cjs
 node --check assets/app.js
 node --check assets/coach-knowledge.js
 node --check assets/boot.js
@@ -278,7 +300,8 @@ Cubren referencias, separación de variantes, consultas, campos pendientes,
 conservación de notas, propuestas desactualizadas y deshacer sin pisar ediciones.
 También comprueban intención, contexto, preguntas múltiples, cálculos, negaciones
 y consultas a ejercicios de otros bloques sin cambiar el registro.
-El DOM mínimo de la prueba no sustituye la revisión del chat en el navegador.
+La prueba de navegación cubre las cuatro vistas, el foco, la selección y los
+enlaces antiguos a Progresión. El DOM mínimo de la prueba no sustituye la revisión del chat en el navegador.
 Las pruebas de integridad usan datos ficticios para comprobar importaciones,
 fallos de escritura, migraciones, orden y comparación. Las de offline simulan
 el service worker; no sustituyen una prueba de instalación en Safari/iOS.

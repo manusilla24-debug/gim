@@ -63,7 +63,7 @@
 </div>
 
 <div class="app" id="app">
-<a class="skip" href="#registro">Saltar al registro</a>
+<a class="skip" id="skipContent" href="#inicio">Saltar al contenido</a>
 
 <header class="masthead">
   <div class="masthead__inner">
@@ -77,13 +77,6 @@
         <path d="M5.5 4.5h13a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H11l-4.5 3v-3h-1a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2Z"></path>
       </svg>
       <span>Entrenador</span>
-    </button>
-    <button class="calendar-toggle" type="button" id="calendarToggle" aria-controls="calendario" aria-pressed="false" aria-label="Abrir calendario">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <rect x="3.5" y="5.5" width="17" height="15" rx="1.5"></rect>
-        <path d="M7.5 3.5v4M16.5 3.5v4M3.5 10h17"></path>
-      </svg>
-      <span>Calendario</span>
     </button>
     <div class="masthead__meta">
       <button class="athlete" type="button" id="switchUser">
@@ -108,38 +101,12 @@
 <main class="shell">
   <div class="layout">
 
-    <aside class="rail">
-      <section class="block" aria-labelledby="cicloLabel">
-        <div class="block__head">
-          <h2 class="eyebrow" id="cicloLabel">Bloques</h2>
-          <span class="eyebrow" aria-hidden="true">5 bloques</span>
-        </div>
-        <ul class="split" id="splitList"></ul>
-      </section>
-
-      <section class="block" aria-labelledby="resumenLabel">
-        <div class="block__head">
-          <h2 class="eyebrow" id="resumenLabel">Resumen</h2>
-        </div>
-        <dl class="stats">
-          <div class="stat">
-            <dt class="stat__label">Entrenamientos</dt>
-            <dd class="stat__value" id="statSessions">0</dd>
-          </div>
-          <div class="stat">
-            <dt class="stat__label">Última sesión</dt>
-            <dd class="stat__value stat__value--sm" id="statLast">—</dd>
-          </div>
-        </dl>
-      </section>
-    </aside>
-
     <div class="content">
       <nav class="tabs" role="tablist" aria-label="Secciones">
-        <button class="tab" type="button" role="tab" id="tab-inicio" aria-controls="inicio" aria-selected="true">Inicio</button>
-        <button class="tab" type="button" role="tab" id="tab-registro" aria-controls="registro" aria-selected="false" tabindex="-1">Entrenar</button>
-        <button class="tab" type="button" role="tab" id="tab-progreso" aria-controls="progreso" aria-selected="false" tabindex="-1">Progresión</button>
-        <button class="tab" type="button" role="tab" id="tab-historial" aria-controls="historial" aria-selected="false" tabindex="-1">Historial</button>
+        <button class="tab" type="button" role="tab" id="tab-inicio" aria-controls="inicio" aria-selected="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 10 9-7 9 7v10H3Z M9 20v-7h6v7"/></svg><span>Inicio</span></button>
+        <button class="tab" type="button" role="tab" id="tab-registro" aria-controls="registro" aria-selected="false" tabindex="-1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g transform="rotate(-35 12 12)"><rect x="4" y="7" width="4" height="10" rx="1.2"/><rect x="16" y="7" width="4" height="10" rx="1.2"/><path d="M8 10h8v4H8M2 10v4m20-4v4"/></g></svg><span>Entrenar</span></button>
+        <button class="tab" type="button" role="tab" id="tab-calendario" aria-controls="calendario" aria-selected="false" tabindex="-1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 11h18"/></svg><span>Calendario</span></button>
+        <button class="tab" type="button" role="tab" id="tab-historial" aria-controls="historial" aria-selected="false" tabindex="-1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v16H4ZM8 2v6m8-6v6M8 12h8m-8 4h5"/></svg><span>Historial</span></button>
       </nav>
 
       <!-- Inicio personal -->
@@ -198,24 +165,34 @@
           </section>
         </div>
 
-        <section class="card home-card" aria-labelledby="activityTitle">
-          <div class="card__head">
-            <div>
-              <p class="eyebrow">Últimas 16 semanas</p>
-              <h3 class="card__title" id="activityTitle">Ritmo de entrenamiento</h3>
-              <p class="card__sub">Cada celda indica si entrenaste ese día.</p>
-            </div>
-            <p class="activity__total" id="activityTotal"></p>
+      <section class="block" aria-labelledby="resumenLabel">
+        <div class="block__head">
+          <h2 class="eyebrow" id="resumenLabel">Resumen</h2>
+        </div>
+        <dl class="stats">
+          <div class="stat">
+            <dt class="stat__label">Entrenamientos</dt>
+            <dd class="stat__value" id="statSessions">0</dd>
           </div>
-          <div class="card__body activity-wrap">
-            <div class="activity" id="activityHeatmap" role="img"></div>
-            <div class="activity__legend" aria-hidden="true"><i></i><span>Descanso</span><i class="activity__cell--active"></i><span>Entrenado</span></div>
+          <div class="stat">
+            <dt class="stat__label">Última sesión</dt>
+            <dd class="stat__value stat__value--sm" id="statLast">—</dd>
           </div>
-        </section>
+        </dl>
+      </section>
+
       </section>
 
       <!-- Sesión de hoy -->
       <section class="panel" id="registro" role="tabpanel" aria-labelledby="tab-registro" tabindex="0" hidden>
+      <section class="block" aria-labelledby="cicloLabel">
+        <div class="block__head">
+          <h2 class="eyebrow" id="cicloLabel">Bloques</h2>
+          <span class="eyebrow" aria-hidden="true">5 bloques</span>
+        </div>
+        <ul class="split" id="splitList"></ul>
+      </section>
+
         <header class="panel-head">
           <div>
             <p class="eyebrow" id="routineTag">Bloque A · Empuje</p>
@@ -258,7 +235,8 @@
       </section>
 
       <!-- Progresión -->
-      <section class="panel" id="progreso" role="tabpanel" aria-labelledby="tab-progreso" tabindex="0" hidden>
+      <section class="panel" id="historial" role="tabpanel" aria-labelledby="tab-historial" tabindex="0" hidden>
+      <section class="panel" id="progreso" aria-label="Progresión">
         <header class="panel-head">
           <div>
             <p class="eyebrow">Carga por sesión</p>
@@ -348,8 +326,24 @@
         </section>
       </section>
 
-      <!-- Historial -->
-      <section class="panel" id="historial" role="tabpanel" aria-labelledby="tab-historial" tabindex="0" hidden>
+      <section class="block" aria-labelledby="historySummaryLabel">
+        <div class="block__head">
+          <h2 class="eyebrow" id="historySummaryLabel">Resumen</h2>
+        </div>
+        <dl class="stats">
+          <div class="stat">
+            <dt class="stat__label">Entrenamientos</dt>
+            <dd class="stat__value" id="historyStatSessions">0</dd>
+          </div>
+          <div class="stat">
+            <dt class="stat__label">Última sesión</dt>
+            <dd class="stat__value stat__value--sm" id="historyStatLast">—</dd>
+          </div>
+        </dl>
+      </section>
+
+      <!-- Sesiones del historial -->
+      <section class="panel" aria-label="Sesiones cerradas">
         <header class="panel-head">
           <div>
             <p class="eyebrow" id="historyCount">Sin sesiones</p>
@@ -374,13 +368,15 @@
         <div id="historyList"></div>
       </section>
 
+      </section>
+
       <!-- Calendario de sesiones -->
-      <section class="panel" id="calendario" aria-labelledby="calendarTitle" tabindex="0" hidden>
+      <section class="panel" id="calendario" role="tabpanel" aria-labelledby="tab-calendario" tabindex="0" hidden>
         <header class="panel-head">
           <div>
             <p class="eyebrow">Registro de entrenos</p>
             <h2 class="panel-head__title" id="calendarTitle">Calendario</h2>
-            <p class="panel-head__sub">Cada círculo indica los bloques entrenados y los días marcados en Otros.</p>
+            <p class="panel-head__sub">Consulta tus entrenamientos y los días marcados en Otros.</p>
           </div>
         </header>
 
@@ -399,6 +395,21 @@
           </div>
           <ol class="calendar__grid" id="calendarGrid" aria-label="Días del mes"></ol>
         </div>
+
+        <section class="card home-card" aria-labelledby="activityTitle">
+          <div class="card__head">
+            <div>
+              <p class="eyebrow">Últimas 16 semanas</p>
+              <h3 class="card__title" id="activityTitle">Ritmo de entrenamiento</h3>
+              <p class="card__sub">Cada celda indica si entrenaste ese día.</p>
+            </div>
+            <p class="activity__total" id="activityTotal"></p>
+          </div>
+          <div class="card__body activity-wrap">
+            <div class="activity" id="activityHeatmap" role="img"></div>
+            <div class="activity__legend" aria-hidden="true"><i></i><span>Descanso</span><i class="activity__cell--active"></i><span>Entrenado</span></div>
+          </div>
+        </section>
 
         <ul class="calendar__legend" aria-label="Leyenda de bloques">
           <li><span class="calendar__key calendar__key--a" aria-hidden="true"></span> Pecho y tríceps</li>
