@@ -1648,13 +1648,14 @@ function renderCalendar() {
       );
     })) : null;
     cells.push(el('li', { class: 'calendar__cell' },
-      el(records.length ? 'button' : 'span', {
+      el('button', {
         class: classes.join(' '),
-        type: records.length ? 'button' : null,
-        onclick: records.length ? () => openHistoryDay(key) : null,
+        type: 'button',
+        onclick: event => openCalendarDay(key, event.currentTarget),
+        'aria-haspopup': 'dialog',
         'aria-current': key === today ? 'date' : null,
         'aria-label': dayLong.format(date) + (outsideMonth ? (day < 1 ? ' · mes anterior' : ' · mes siguiente') : '')
-          + description + (records.length ? '. Ver en el historial' : '')
+          + description + '. Ver actividades del día'
       },
         el('span', { class: 'calendar__number', text: String(date.getDate()), 'aria-hidden': 'true' }),
         markers
@@ -1662,6 +1663,35 @@ function renderCalendar() {
     ));
   }
   $('calendarGrid').replaceChildren(...cells);
+}
+
+let calendarDayTrigger = null;
+
+function openCalendarDay(key, trigger) {
+  if (!validDayKey(key)) return;
+  const dialog = $('calendarDayDialog');
+  const records = sessionsByDay().get(key) || [];
+  const date = new Date(key + 'T12:00:00');
+  const activities = records.map(({ routine, session }) => el('li', {},
+    el('button', {
+      class: 'day-activity day-activity--' + routine.id, type: 'button',
+      onclick: () => dialog.close(session.id)
+    },
+      el('span', { class: 'day-activity__name', text: 'Bloque ' + routine.code + ' · ' + routine.name }),
+      el('span', { class: 'day-activity__hint', text: timeShort.format(new Date(session.iso)) + ' · Ver en el historial' })
+    )
+  ));
+  if (state.otherDays.includes(key)) activities.push(el('li', {},
+    el('div', { class: 'day-activity day-activity--others' },
+      el('span', { class: 'day-activity__name', text: 'Otros' })
+    )
+  ));
+  $('calendarDayTitle').textContent = dateLong.format(date);
+  $('calendarDayList').replaceChildren(...activities);
+  $('calendarDayEmpty').hidden = activities.length > 0;
+  calendarDayTrigger = trigger;
+  dialog.returnValue = '';
+  openModal(dialog);
 }
 
 let historyHighlightTimer = null;
@@ -1672,12 +1702,12 @@ function clearHistoryHighlight() {
   document.querySelectorAll('.entry--highlight').forEach(entry => entry.classList.remove('entry--highlight'));
 }
 
-function openHistoryDay(key) {
+function openHistoryDay(key, sessionId) {
   historyOrder = 'newest';
   renderHistory();
   selectTab('historial');
   const entries = [...$('historyList').querySelectorAll('.entry')]
-    .filter(entry => entry.dataset.day === key);
+    .filter(entry => entry.dataset.day === key && (!sessionId || entry.dataset.sessionId === sessionId));
   if (!entries.length) return;
   entries.forEach(entry => entry.classList.add('entry--highlight'));
   entries[0].focus({ preventScroll: true });
@@ -1927,7 +1957,7 @@ function renderHistory() {
 
   const ledger = el('div', { class: 'ledger' }, sessions.map(session => {
     const when = new Date(session.iso);
-    return el('article', { class: 'entry', tabindex: '-1', dataset: { day: dateKey(when) } },
+    return el('article', { class: 'entry', tabindex: '-1', dataset: { day: dateKey(when), sessionId: session.id } },
       el('div', { class: 'entry__head' },
         el('span', { class: 'entry__code', text: session.code, 'aria-hidden': 'true' }),
         el('h3', { class: 'entry__name' },
@@ -3269,6 +3299,13 @@ function renderAll() {
 }
 
 function bindEvents() {
+  $('closeCalendarDay').addEventListener('click', () => $('calendarDayDialog').close());
+  $('calendarDayDialog').addEventListener('close', () => {
+    const session = state.sessions.find(item => item.id === $('calendarDayDialog').returnValue);
+    if (session) openHistoryDay(dateKey(new Date(session.iso)), session.id);
+    else if (calendarDayTrigger && calendarDayTrigger.isConnected) calendarDayTrigger.focus();
+    calendarDayTrigger = null;
+  });
   $('addOtherDay').addEventListener('click', openOtherDay);
   $('otherDayDate').addEventListener('change', updateOtherDay);
   $('cancelOtherDay').addEventListener('click', () => $('otherDayDialog').close());

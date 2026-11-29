@@ -2127,3 +2127,17 @@ html { scroll-padding-bottom: calc(var(--nav-height) + env(safe-area-inset-botto
   #inicio .home-stat { display: flex; flex-direction: column; justify-content: center; }
   #inicio .home-stat + .home-stat { border-left: 0; border-top: 1px solid var(--line); }
 }
+
+/* Detalle del calendario: una actividad por fila, con acceso a su sesión. */
+#calendarDayDialog { max-height: calc(100dvh - 32px); overflow-y: auto; }
+.calendar-day-list { display: grid; gap: 10px; margin-top: 20px; --calendar-color: var(--activity-other); }
+.day-activity { display: grid; gap: 5px; width: 100%; padding: 14px 16px; border: 1px solid color-mix(in srgb, var(--calendar-color) 35%, var(--line)); border-radius: var(--radius); background: color-mix(in srgb, var(--calendar-color) 12%, var(--surface)); color: var(--calendar-color); text-align: left; font: inherit; }
+.day-activity--a { --calendar-color: var(--routine-a); }
+.day-activity--b { --calendar-color: var(--routine-b); }
+.day-activity--c { --calendar-color: var(--routine-c); }
+.day-activity--d { --calendar-color: var(--routine-d); }
+.day-activity--e { --calendar-color: var(--routine-e); }
+.day-activity__name { font-size: 15px; font-weight: 600; }
+.day-activity__hint { font-size: 12px; color: var(--ink-2); }
+button.day-activity { cursor: pointer; }
+button.day-activity:hover { border-color: var(--calendar-color); }

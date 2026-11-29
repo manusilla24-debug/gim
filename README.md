@@ -100,7 +100,10 @@ con todas las sesiones. El enlace antiguo `#progreso` abre ahora Historial.
   realizado o de Otros. En móvil se ve también el mes completo en siete columnas:
   cada casilla contiene la fecha arriba a la izquierda y puntos de 9 px con los colores de los bloques
   realizados y de Otros, sin letras diminutas ni una agenda que haya que recorrer.
-  La leyenda queda justo debajo del mes y tocar un día entrenado abre su historial.
+  La leyenda queda justo debajo del mes. Tocar cualquier día abre un diálogo con
+  su fecha y sus actividades, cada bloque y Otros con su color; los días vacíos
+  muestran un mensaje. Pulsar un bloque abre esa sesión concreta en Historial.
+  Otros no enlaza al historial porque solo guarda una fecha.
   En escritorio se mantiene la cuadrícula con etiquetas de letra y nombre completo.
   El calendario permite consultar también meses anteriores.
   En escritorio completa la primera y última semana con fechas del mes anterior y siguiente.
@@ -113,9 +116,9 @@ con todas las sesiones. El enlace antiguo `#progreso` abre ahora Historial.
   el ciclo, el ritmo o las estadísticas. El calendario mensual muestra una etiqueta por bloque y otra para Otros;
   repetir un bloque el mismo día no duplica su etiqueta. El semanal conserva
   los círculos divididos en segmentos por bloque y Otros.
-  Tocar un día entrenado abre sus sesiones en el historial, restablece el orden
-  por fecha y las enmarca durante cinco segundos con el color actual de la
-  interfaz. Si hay varias sesiones ese día, se resaltan todas.
+  Al abrir un bloque desde el diálogo se restablece el orden del historial por
+  fecha y se enfoca y resalta esa sesión durante cinco segundos. El calendario
+  semanal de Inicio conserva el acceso directo a todas las sesiones de su día.
 - **Historial** completo con las cargas, series, repeticiones y notas de cada
   sesión. Las sesiones cerradas se pueden corregir desde el botón del lápiz;
   los abdominales se anotan con series y notas, sin campos de carga ni
