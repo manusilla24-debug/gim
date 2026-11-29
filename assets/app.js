@@ -3050,8 +3050,7 @@ function renderProfiles() {
 
     if (managing) {
       card.append(el('span', { class: 'profile__tools' },
-        el('button', { class: 'btn btn--quiet btn--compact', type: 'button', dataset: { rename: user.id }, text: 'Renombrar' }),
-        el('button', { class: 'btn btn--quiet btn--compact profile__delete', type: 'button', dataset: { removeUser: user.id }, text: 'Eliminar' })
+        el('button', { class: 'btn btn--quiet btn--compact', type: 'button', dataset: { rename: user.id }, text: 'Renombrar' })
       ));
     }
     return card;
@@ -3134,25 +3133,6 @@ async function renameUser(id) {
   renderProfiles();
   if (currentUser && currentUser.id === id) $('athleteName').textContent = clean;
   toast('Atleta renombrado');
-}
-
-async function removeUser(id) {
-  const user = store.users.find(u => u.id === id);
-  if (!user) return;
-  const log = store.logs[id];
-  const count = log ? log.sessions.length : 0;
-  const ok = await confirmAction('Eliminar a ' + user.name,
-    'Se borra su registro completo' + (count ? ', con sus ' + count + ' sesiones' : '') + '. No se puede deshacer.',
-    'Eliminar');
-  if (!ok) return;
-  store.users = store.users.filter(u => u.id !== id);
-  delete store.logs[id];
-  if (store.lastUserId === id) store.lastUserId = '';
-  saveNow();
-  if (store.users.length === 0) managing = false;
-  renderProfiles();
-  if (store.users.length === 0) toggleNewUser(true);
-  toast('Atleta eliminado');
 }
 
 /* --- Pestañas ----------------------------------------------------------- */
@@ -3309,8 +3289,6 @@ function bindEvents() {
     if (open) { openUser(open.dataset.user); return; }
     const rename = event.target.closest('[data-rename]');
     if (rename) { renameUser(rename.dataset.rename); return; }
-    const remove = event.target.closest('[data-remove-user]');
-    if (remove) removeUser(remove.dataset.removeUser);
   });
   $('addUser').addEventListener('click', () => toggleNewUser(true));
   $('cancelNewUser').addEventListener('click', () => {

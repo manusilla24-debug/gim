@@ -77,7 +77,8 @@ con todas las sesiones. El enlace antiguo `#progreso` abre ahora Historial.
   se reclasifican automáticamente para eliminar los nombres genéricos.
 
 - **Varios atletas**: al abrir se elige quién entrena. Cada uno tiene su propio
-  ciclo, borrador e historial. Se pueden añadir, renombrar y eliminar.
+  ciclo, borrador e historial. Se pueden añadir y renombrar. La eliminación de
+  atletas está deshabilitada para evitar borrar sus registros por accidente.
 - **Progresión** empieza por Press de banca inclinado si tiene datos; si no,
   selecciona un ejercicio con registros. Conserva los cambios manuales de ejercicio
   mientras usas la app. Muestra la carga máxima de cada sesión, con mejor marca,
