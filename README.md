@@ -32,7 +32,10 @@ La barra inferior flota en una cápsula redondeada, separada de los bordes y con
 espacio reservado para no tapar el final del contenido. Usa iconos vectoriales,
 incluida una mancuerna con discos redondeados en Entrenar. Da acceso a **Inicio, Entrenar, Calendario e Historial**, en
 ese orden. Inicio reúne la recomendación, estadísticas, semana, última sesión,
-récords y resumen. Entrenar contiene el selector de bloques y su rutina.
+récords y resumen. En ordenador, la tarjeta del próximo bloque ocupa dos tercios
+del ancho y las tres estadísticas se apilan a su derecha; el calendario semanal
+y el resto del contenido quedan debajo a todo el ancho. En móvil se conserva
+la distribución anterior. Entrenar contiene el selector de bloques y su rutina.
 Calendario reúne el mes, el ritmo de las últimas 16 semanas y las marcas de Otros.
 Historial empieza por progresión y comparación, continúa con el resumen y termina
 con todas las sesiones. El enlace antiguo `#progreso` abre ahora Historial.

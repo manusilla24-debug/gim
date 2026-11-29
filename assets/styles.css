@@ -2119,3 +2119,13 @@ html { scroll-padding-bottom: calc(var(--nav-height) + env(safe-area-inset-botto
   .app { padding-bottom: 0; }
   .tabs { display: none; }
 }
+
+/* Inicio en ordenador: próximo bloque y estadísticas en una misma fila. */
+@media screen and (min-width: 961px) {
+  #inicio { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
+  #inicio > * { grid-column: 1 / -1; }
+  #inicio > .home-hero { grid-column: 1; grid-row: 1; }
+  #inicio > .home-stats { grid-column: 2; grid-row: 1; grid-template-columns: minmax(0, 1fr); grid-template-rows: repeat(3, 1fr); }
+  #inicio .home-stat { display: flex; flex-direction: column; justify-content: center; }
+  #inicio .home-stat + .home-stat { border-left: 0; border-top: 1px solid var(--line); }
+}
