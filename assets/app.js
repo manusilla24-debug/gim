@@ -13,10 +13,10 @@ const SPLIT = [
   {
     id: 'a', code: 'A', name: 'Pecho y tríceps', focus: 'Empuje',
     exercises: [
-      { id: 'a1', name: 'Press de banca inclinado', equip: 'Multipower' },
+      { id: 'a1', name: 'Press de banca inclinado' },
       { id: 'a2', name: 'Aperturas en máquina' },
       { id: 'a3', name: 'Aperturas en polea' },
-      { id: 'a4', name: 'Extensión de tríceps', equip: 'Polea' },
+      { id: 'a4', name: 'Extensión de tríceps' },
       { id: 'a5', name: 'Fondos', tracksLoad: false }
     ]
   },
@@ -34,7 +34,7 @@ const SPLIT = [
         variants: ['Remo en máquina de palanca', 'Remo en polea baja', 'Remo de arriba', 'Remo en T'],
         defaultVariant: 'Remo en polea baja'
       },
-      { id: 'b4', name: 'Curl de bíceps', equip: 'Barra Z' },
+      { id: 'b4', name: 'Curl de bíceps' },
       { id: 'b5', name: 'Curl de bíceps martillo' },
       { id: 'b6', name: 'Curl femoral sentado' }
     ]
@@ -46,7 +46,7 @@ const SPLIT = [
       { id: 'c1', name: 'Press militar' },
       { id: 'c2', name: 'Elevaciones laterales' },
       {
-        id: 'c3', name: 'Extensión de hombro', legacyName: 'Extensión de hombro', equip: 'Polea',
+        id: 'c3', name: 'Extensión de hombro', legacyName: 'Extensión de hombro',
         variantLabel: 'Modalidad de extensión de hombro',
         variants: ['Extensión de hombro bilateral', 'Extensión de hombro unilateral'],
         defaultVariant: 'Extensión de hombro bilateral'
@@ -1446,6 +1446,14 @@ let activityTimer = null;
 
 function renderActivity() {
   const host = $('activityHeatmap');
+  if (!host.clientWidth) return;
+  const style = getComputedStyle(host);
+  const cellSize = parseFloat(style.getPropertyValue('--activity-cell-size'));
+  const gap = parseFloat(style.columnGap);
+  const weeks = Math.max(1, Math.floor((host.clientWidth + gap) / (cellSize + gap)) - 1);
+  const dayCount = weeks * 7;
+  host.style.setProperty('--activity-weeks', weeks);
+  $('activityPeriod').textContent = 'Últimas ' + weeks + ' semanas';
   const trainedDays = new Set();
   state.sessions.forEach(session => {
     const key = dateKey(new Date(session.iso));
@@ -1454,7 +1462,7 @@ function renderActivity() {
   const end = new Date();
   end.setHours(12, 0, 0, 0);
   const start = new Date(end);
-  start.setDate(start.getDate() - 111);
+  start.setDate(start.getDate() - dayCount + 1);
   const weekdays = ['D', 'L', 'M', 'X', 'J', 'V', 'S'];
   const cells = Array.from({ length: 7 }, (_, index) => el('span', {
     class: 'activity__day',
@@ -1462,7 +1470,7 @@ function renderActivity() {
     'aria-hidden': 'true'
   }));
   let trained = 0;
-  for (let index = 0; index < 112; index += 1) {
+  for (let index = 0; index < dayCount; index += 1) {
     const day = new Date(start);
     day.setDate(start.getDate() + index);
     const active = trainedDays.has(dateKey(day));
@@ -1475,7 +1483,7 @@ function renderActivity() {
   }
   host.replaceChildren(...cells);
   host.setAttribute('aria-label', trained + (trained === 1 ? ' día entrenado' : ' días entrenados')
-    + ' durante las últimas 16 semanas. Las filas siguen los días de la semana; la última corresponde a hoy, '
+    + ' durante las últimas ' + weeks + ' semanas. Las filas siguen los días de la semana; la última corresponde a hoy, '
     + new Intl.DateTimeFormat('es-ES', { weekday: 'long' }).format(end) + '.');
   $('activityTotal').textContent = trained + (trained === 1 ? ' día activo' : ' días activos');
   const midnight = new Date(end);
@@ -3025,22 +3033,6 @@ async function importData(file) {
   toast('El archivo no contiene sesiones');
 }
 
-async function resetData() {
-  const ok = await confirmAction('Borrar el registro',
-    'Se borran las ' + state.sessions.length + ' sesiones de ' + currentUser.name
-    + ', las marcas de Otros y lo anotado hoy. El resto de atletas no se toca. Descarga una copia antes si quieres conservarlo.',
-    'Borrar');
-  if (!ok) return;
-  state = emptyLog();
-  store.logs[currentUser.id] = state;
-  chartExercise = null;
-  comparisonSessionIds = ['', '', ''];
-  comparisonNeedsDefaults = true;
-  saveNow();
-  renderAll();
-  toast('Registro vacío');
-}
-
 /* --- Selector de atleta ------------------------------------------------- */
 
 function initials(name) {
@@ -3564,7 +3556,6 @@ function bindEvents() {
     if (file) importData(file);
     event.target.value = '';
   });
-  $('resetData').addEventListener('click', resetData);
 
   $('confirmDialog').addEventListener('click', event => {
     const button = event.target.closest('[data-close]');
@@ -3599,12 +3590,14 @@ function bindEvents() {
   const observer = new ResizeObserver(() => {
     clearTimeout(resizeTimer);
     resizeTimer = setTimeout(() => {
+      if (currentUser && !$('calendario').hidden) renderActivity();
       if (!$('historial').hidden) {
         paintChart();
         paintComparisonChart();
       }
     }, 120);
   });
+  observer.observe($('activityHeatmap'));
   observer.observe($('chart'));
   observer.observe($('comparisonChart'));
 

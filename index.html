@@ -399,7 +399,7 @@
         <section class="card home-card" aria-labelledby="activityTitle">
           <div class="card__head">
             <div>
-              <p class="eyebrow">Últimas 16 semanas</p>
+              <p class="eyebrow" id="activityPeriod">Últimas semanas</p>
               <h3 class="card__title" id="activityTitle">Ritmo de entrenamiento</h3>
               <p class="card__sub">Cada celda indica si entrenaste ese día.</p>
             </div>
@@ -429,26 +429,25 @@
             <button class="btn btn--outline" type="button" id="addOtherDay" aria-haspopup="dialog">Marcar un día</button>
           </div>
         </section>
+
+        <footer class="footer">
+          <div class="footer__inner">
+            <p class="footer__text">
+              Los datos viven solo en este navegador: nada se envía a ningún servidor, y la
+              aplicación funciona sin conexión. Descarga una copia si cambias de dispositivo.
+            </p>
+            <div class="footer__actions">
+              <button class="btn btn--outline" type="button" id="installApp" hidden>Instalar</button>
+              <button class="btn btn--outline" type="button" id="exportData">Descargar copia</button>
+              <button class="btn btn--outline" type="button" id="importData">Restaurar copia</button>
+              <input type="file" id="importFile" accept="application/json,.json" class="sr" tabindex="-1" aria-hidden="true">
+            </div>
+          </div>
+        </footer>
       </section>
     </div>
   </div>
 </main>
-
-<footer class="footer">
-  <div class="footer__inner">
-    <p class="footer__text">
-      Los datos viven solo en este navegador: nada se envía a ningún servidor, y la
-      aplicación funciona sin conexión. Descarga una copia si cambias de dispositivo.
-    </p>
-    <div class="footer__actions">
-      <button class="btn btn--outline" type="button" id="installApp" hidden>Instalar</button>
-      <button class="btn btn--outline" type="button" id="exportData">Descargar copia</button>
-      <button class="btn btn--outline" type="button" id="importData">Restaurar copia</button>
-      <button class="btn btn--danger" type="button" id="resetData">Borrar registro</button>
-      <input type="file" id="importFile" accept="application/json,.json" class="sr" tabindex="-1" aria-hidden="true">
-    </div>
-  </div>
-</footer>
 </div>
 
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>

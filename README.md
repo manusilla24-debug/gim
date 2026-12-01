@@ -28,7 +28,8 @@ es CSS propio; no incorpora código ni dependencias de estos proyectos.
 
 ## Navegación
 
-La barra inferior flota en una cápsula redondeada, separada de los bordes y con
+La barra inferior flota en una cápsula redondeada de fondo opaco en ambos temas,
+separada de los bordes y con
 espacio reservado para no tapar el final del contenido. Usa iconos vectoriales,
 incluida una mancuerna con discos redondeados en Entrenar. Da acceso a **Inicio, Entrenar, Calendario e Historial**, en
 ese orden. Inicio reúne la recomendación, estadísticas, semana, última sesión,
@@ -36,7 +37,7 @@ récords y resumen. En ordenador, la tarjeta del próximo bloque ocupa dos terci
 del ancho y las tres estadísticas se apilan a su derecha; el calendario semanal
 y el resto del contenido quedan debajo a todo el ancho. En móvil se conserva
 la distribución anterior. Entrenar contiene el selector de bloques y su rutina.
-Calendario reúne el mes, el ritmo de las últimas 16 semanas y las marcas de Otros.
+Calendario reúne el mes, el ritmo de las semanas que caben en el ancho disponible y las marcas de Otros.
 Historial empieza por progresión y comparación, continúa con el resumen y termina
 con todas las sesiones. El enlace antiguo `#progreso` abre ahora Historial.
 
@@ -48,7 +49,7 @@ con todas las sesiones. El enlace antiguo `#progreso` abre ahora Historial.
   A, B, C y D. Puedes elegir cualquiera y registrar varios el mismo día. La
   recomendación se recalcula al terminar, eliminar o importar sesiones y al abrir
   la app; no usa los borradores ni las marcas de Otros. Muestra actividad reciente, mejores
-  cargas. En Calendario hay un mapa de constancia de las últimas 16 semanas, que marca los días
+  cargas. En Calendario hay un mapa de constancia que ajusta el número de semanas al ancho disponible y marca los días
   entrenados sin sumar kilos. Las letras de los
   días acompañan a cada fila y rotan para que hoy siempre quede abajo.
   Encima de «Tu referencia» hay un calendario semanal de lunes a domingo:
@@ -216,10 +217,11 @@ con todas las sesiones. El enlace antiguo `#progreso` abre ahora Historial.
   dudas sin cobertura pide concretar. [Guía, ejemplos y fuentes](docs/entrenador.md).
 - **Instalable y sin conexión**: es una PWA con service worker; una vez abierta
   funciona en el gimnasio aunque no haya cobertura. En Chrome y Edge aparece el
-  botón «Instalar» en el pie; en iPhone se añade desde *Compartir → Añadir a
+  botón «Instalar» al final de Calendario; en iPhone se añade desde *Compartir → Añadir a
   pantalla de inicio* (Safari no ofrece el botón a la página).
 - **Datos locales**: todo se guarda en `localStorage`, sin servidor ni cuentas.
-  Hay descarga y restauración de copias en JSON.
+  Al final de Calendario están la descarga y restauración de copias en JSON.
+  No hay una opción para borrar el registro completo del atleta.
   La restauración comprueba la estructura antes de sustituir datos y conserva
   el registro anterior si el navegador no permite guardar. Las sesiones
   importadas se ordenan por fecha; al compararlas, los ejercicios omitidos no
