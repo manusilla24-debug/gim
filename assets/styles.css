@@ -1961,10 +1961,11 @@ dialog::backdrop {
     .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   }
   @media (max-width: 640px) {
+    .masthead { background: var(--surface); box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
     .masthead__inner { gap: 7px; padding-block: 10px; }
     .masthead .wordmark__mark { font-size: 27px; }
     .coach-toggle, .calendar-toggle { width: 44px; height: 44px; padding: 0; justify-content: center; flex: 0 0 44px; }
-    .coach-toggle { margin-left: auto; }
+    .coach-toggle { margin-left: 0; }
     .coach-toggle span, .calendar-toggle span { display: none; }
     .athlete { padding-inline: 10px; max-width: 100px; }
     .athlete__name { max-width: 66px; font-size: 13px; }

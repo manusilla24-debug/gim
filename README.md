@@ -20,6 +20,8 @@ El tema oscuro utiliza fondo negro puro y superficies de cristal gris neutro.
 El desenfoque se limita a cabecera, selector de atleta y barra de acciones;
 sin soporte de `backdrop-filter` se conserva el fondo tintado y legible.
 Respeta las preferencias de movimiento reducido y transparencia reducida.
+En móvil, la cabecera tiene fondo sólido y sin desenfoque para evitar sombras
+del contenido situado detrás; el icono del entrenador queda junto a «Gim».
 
 Referencias visuales de código abierto consultadas:
 [simple-liquid-glass](https://github.com/lucaperullo/simple-liquid-glass) y
