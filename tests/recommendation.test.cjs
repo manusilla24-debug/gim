@@ -10,7 +10,6 @@ const context = vm.createContext({
   document: { getElementById: () => ({ value: '' }) }
 });
 const read = file => readFileSync(path.join(__dirname, '..', file), 'utf8');
-vm.runInContext(read('assets/coach-knowledge.js'), context);
 vm.runInContext(read('assets/app.js').replace(/boot\(\);\s*$/, ''), context);
 
 (async () => {

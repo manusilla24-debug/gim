@@ -51,7 +51,7 @@ function worker(fetchImpl, cached = new Response('app guardada', { headers: { 'c
   shell.forEach(file => assert.ok(existsSync(path.join(__dirname, '..', file === '/' ? 'index.html' : file)), file));
   assert.ok(shell.includes('/assets/icon-maskable-512.png'));
 
-  for (const [url, type] of [['/assets/icon.svg', 'image/svg+xml'], ['/docs/entrenador.md', 'text/plain'], ['/', 'image/svg+xml']]) {
+  for (const [url, type] of [['/assets/icon.svg', 'image/svg+xml'], ['/README.md', 'text/plain'], ['/', 'image/svg+xml']]) {
     const other = worker(async () => new Response('otro documento', { headers: { 'content-type': type } }));
     const navigation = other.request(url);
     await navigation.response;

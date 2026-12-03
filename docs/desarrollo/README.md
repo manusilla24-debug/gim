@@ -15,8 +15,7 @@ informática ni aprender sus nombres: basta explicar qué quieres conseguir.
 | Configuración personal de ChatGPT/Codex | No se modifica ni se instala nada global. |
 
 Los perfiles no se cargan en la app, no almacenan entrenamientos y no necesitan
-dependencias, backend, cuentas o servicios remotos. No añaden IA al entrenador
-local. Son archivos de texto, no programas ni especialistas humanos.
+dependencias, backend, cuentas, servicios remotos ni IA en la app. Son archivos de texto, no programas ni especialistas humanos.
 
 Su alcance es este proyecto y las tareas donde se leen. Un chat nuevo debe
 volver a leer las instrucciones aplicables. No garantizan memoria entre chats,

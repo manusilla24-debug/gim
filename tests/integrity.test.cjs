@@ -17,7 +17,6 @@ const context = vm.createContext({
   document: { getElementById: () => ({ textContent: '' }) }
 });
 const read = file => readFileSync(path.join(__dirname, '..', file), 'utf8');
-vm.runInContext(read('assets/coach-knowledge.js'), context);
 vm.runInContext(read('assets/app.js').replace(/boot\(\);\s*$/, ''), context);
 
 (async () => {
@@ -151,7 +150,6 @@ vm.runInContext(read('assets/app.js').replace(/boot\(\);\s*$/, ''), context);
         const beforeLookup = JSON.stringify(state);
         const selected = ROUTINE_BY_ID.get('b').exercises.find(item => item.id === selectedId);
         assert.equal(lastRecordOf(name, selectedId, selected.legacyName).record.load, 55);
-        assert.equal(coachHistory('b', name, selectedId, selected.legacyName)[0].entry.load, 55);
         const different = rowingVariants.find(variant => variant !== name);
         assert.equal(lastRecordOf(different, selectedId, selected.legacyName), null);
         assert.equal(JSON.stringify(state), beforeLookup);

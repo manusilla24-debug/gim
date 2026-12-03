@@ -23,7 +23,6 @@ const context = vm.createContext({
   }
 });
 const read = file => readFileSync(path.join(__dirname, '..', file), 'utf8');
-vm.runInContext(read('assets/coach-knowledge.js'), context);
 vm.runInContext(read('assets/app.js').replace(/boot\(\);\s*$/, ''), context);
 vm.runInContext(`(async () => {
   state = normaliseLog({ activeId: 'a', sessions: [] });

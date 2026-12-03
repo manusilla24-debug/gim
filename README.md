@@ -21,7 +21,8 @@ El desenfoque se limita a cabecera, selector de atleta y barra de acciones;
 sin soporte de `backdrop-filter` se conserva el fondo tintado y legible.
 Respeta las preferencias de movimiento reducido y transparencia reducida.
 En móvil, la cabecera tiene fondo sólido y sin desenfoque para evitar sombras
-del contenido situado detrás; el icono del entrenador queda junto a «Gim».
+del contenido situado detrás. El menú inferior comparte ancho y márgenes laterales
+con los paneles en móvil y escritorio, respetando las áreas seguras de la pantalla.
 
 Referencias visuales de código abierto consultadas:
 [simple-liquid-glass](https://github.com/lucaperullo/simple-liquid-glass) y
@@ -73,7 +74,7 @@ con todas las sesiones. El enlace antiguo `#progreso` abre ahora Historial.
   conserva su propia serie dentro del bloque correspondiente en Progresión.
   Cambiar de variante empieza con los campos vacíos; si ya hay carga, series,
   repeticiones o notas, pide confirmación antes de vaciarlos. Cancelar conserva
-  la variante y lo anotado. Al elegir un remo, la última referencia, el entrenador y la comparación de
+  la variante y lo anotado. Al elegir un remo, la última referencia y la comparación de
   sesiones siguen esa variante aunque cambies entre el primer y el segundo
   hueco. Los pesos de variantes distintas se mantienen separados. Al
   cargar historiales anteriores, las sesiones personales de septiembre de 2026
@@ -183,40 +184,6 @@ con todas las sesiones. El enlace antiguo `#progreso` abre ahora Historial.
   cada ejercicio: recuperar una omisión pasada requiere confirmar su fecha y
   corregir esa sesión o una copia, sin añadirlo a otros días por suposición.
 - **Copiar la última sesión** del bloque para partir de lo que ya se hizo.
-- **Entrenador local**: consulta ejercicios por nombre, compara sus tres últimas
-  referencias con fechas y notas, recupera la última sesión del bloque, resume
-  las sesiones de los últimos siete o treinta días, o del mes actual, y revisa los
-  campos pendientes del borrador. Las coincidencias
-  ambiguas ofrecen botones para elegir (por ejemplo, los dos remos). Conserva el
-  ejercicio de la conversación para consultas como «¿Y la carga?».
-  Su guía conversacional cubre 24 temas: técnica, calentamiento, descansos,
-  series, RIR, cargas, recuperación, alternativas, organización, nutrición y
-  otros conceptos. Responde según la intención de la pregunta, puede combinar
-  hasta tres temas y consulta ejercicios de otros bloques sin cambiar el registro.
-  Recuerda temporalmente el objetivo, experiencia, tiempo disponible, días y peso
-  corporal que indiques explícitamente. Si describes fatiga o poco margen de
-  esfuerzo, no añade repeticiones a la propuesta de progresión. Distingue lo que
-  le cuentas de las sesiones guardadas. «He hecho 3×10 con 20,5 kg» permite
-  comentar esas series y su esfuerzo sin añadir una sesión. Las opciones para continuar
-  y las aclaraciones conservan la pregunta original. Puedes pedir respuestas
-  más breves o con más detalle y reiniciar el chat con el botón de su cabecera.
-  Prepara propuestas explicadas por ejercicio: repetir referencias, probar una
-  repetición más o reducir series. Separa variantes y deja vacíos los campos sin
-  referencia; no aumenta automáticamente los kilos ni deduce recuperación o
-  ganancias de fuerza de las cifras. Tres referencias iguales son una señal para
-  revisar, no un diagnóstico de estancamiento. Ante una consulta sobre dolor
-  retira la propuesta pendiente.
-  Al aplicar completa solo campos vacíos por defecto; sustituir cifras requiere
-  confirmación si ya hay anotaciones. Conserva notas y permite deshacer mientras
-  no se haya vuelto a editar el borrador. Si los datos cambian, exige revisar una
-  propuesta actualizada. El chat es temporal (máximo 60 mensajes), se reinicia al
-  recargar o cambiar de atleta/bloque, y no forma parte de las copias JSON. Al
-  cambiar de bloque conserva el objetivo y los datos de contexto del mismo atleta;
-  cambiar de atleta o iniciar una conversación nueva los elimina de la memoria.
-  Funciona sin conexión mediante reglas locales, sin IA remota ni envío del
-  historial. Las propuestas son referencias editables, no prescripciones físicas.
-  No contiene un modelo de lenguaje ni entiende cualquier pregunta libre: ante
-  dudas sin cobertura pide concretar. [Guía, ejemplos y fuentes](docs/entrenador.md).
 - **Instalable y sin conexión**: es una PWA con service worker; una vez abierta
   funciona en el gimnasio aunque no haya cobertura. En Chrome y Edge aparece el
   botón «Instalar» al final de Calendario; en iPhone se añade desde *Compartir → Añadir a
@@ -247,7 +214,6 @@ recargar a media sesión no echa a nadie fuera.
 index.html                 documento
 assets/styles.css          sistema visual (tokens, retícula, componentes)
 assets/app.js              atletas, registro, gráfico e historial
-assets/coach-knowledge.js  guía y alias del entrenador sin conexión
 assets/boot.js             tema y pantalla inicial antes del primer pintado
 assets/icon.svg            icono vectorial
 assets/icon-*.png          iconos de la PWA (192, 512 y maskable)
@@ -289,10 +255,9 @@ El respaldo offline se usa también ante errores HTTP y, cuando ya hay una
 copia en caché, tras 3,5 segundos de espera de la red. Visitar otro documento
 del sitio no reemplaza la página de la aplicación guardada sin conexión.
 
-Las comprobaciones del entrenador se ejecutan con Node, sin instalar paquetes:
+Las comprobaciones se ejecutan con Node, sin instalar paquetes:
 
 ```bash
-node tests/coach.test.cjs
 node tests/integrity.test.cjs
 node tests/entry-editing.test.cjs
 node tests/calendar.test.cjs
@@ -302,17 +267,13 @@ node tests/recommendation.test.cjs
 node tests/offline.test.cjs
 node tests/navigation.test.cjs
 node --check assets/app.js
-node --check assets/coach-knowledge.js
 node --check assets/boot.js
 node --check sw.js
 ```
 
-Cubren referencias, separación de variantes, consultas, campos pendientes,
-conservación de notas, propuestas desactualizadas y deshacer sin pisar ediciones.
-También comprueban intención, contexto, preguntas múltiples, cálculos, negaciones
-y consultas a ejercicios de otros bloques sin cambiar el registro.
-La prueba de navegación cubre las cuatro vistas, el foco, la selección y los
-enlaces antiguos a Progresión. El DOM mínimo de la prueba no sustituye la revisión del chat en el navegador.
+Cubren referencias, separación de variantes, edición de registros, calendario y
+recomendación de bloques. La prueba de navegación cubre las cuatro vistas, el
+foco, la selección y los enlaces antiguos a Progresión.
 Las pruebas de integridad usan datos ficticios para comprobar importaciones,
 fallos de escritura, migraciones, orden y comparación. Las de offline simulan
 el service worker; no sustituyen una prueba de instalación en Safari/iOS.
