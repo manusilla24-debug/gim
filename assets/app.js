@@ -71,14 +71,14 @@ const SPLIT = [
     id: 'h', code: 'H', name: 'HYROX', focus: 'Preparación Hyrox',
     optional: true, exercises: [],
     catalogExercises: [
-      { id: 'h0', name: 'Carrera en cinta', tracksDistance: true },
-      { id: 'h1', name: 'Skierg', legacyName: 'SkiErg' },
+      { id: 'h0', name: 'Carrera en cinta', tracksDistance: true, tracksLoad: false, distanceUnit: 'km' },
+      { id: 'h1', name: 'Skierg', legacyName: 'SkiErg', tracksDistance: true, tracksLoad: false, distanceUnit: 'm' },
       { id: 'h2', name: 'Sled push', legacyName: 'Sled Push · Empuje de trineo' },
       { id: 'h3', name: 'Sled pull', legacyName: 'Sled Pull · Arrastre de trineo' },
-      { id: 'h4', name: 'Burpees broad jumps', legacyName: 'Burpee Broad Jumps · Burpees con salto' },
-      { id: 'h5', name: 'Rowing', legacyName: 'Rowing · Remo en ergómetro' },
-      { id: 'h6', name: 'Farmer carry', legacyName: 'Farmers Carry · Paseo del granjero' },
-      { id: 'h7', name: 'Sandbag lunge', legacyName: 'Sandbag Lunges · Zancadas con saco' },
+      { id: 'h4', name: 'Burpees broad jumps', legacyName: 'Burpee Broad Jumps · Burpees con salto', tracksLoad: false, hideLoad: true },
+      { id: 'h5', name: 'Rowing', legacyName: 'Rowing · Remo en ergómetro', tracksDistance: true, tracksLoad: false, distanceUnit: 'm' },
+      { id: 'h6', name: 'Farmer carry', legacyName: 'Farmers Carry · Paseo del granjero', tracksDistance: true, distanceUnit: 'm' },
+      { id: 'h7', name: 'Sandbag lunge', legacyName: 'Sandbag Lunges · Zancadas con saco', tracksDistance: true, distanceUnit: 'm' },
       { id: 'h8', name: 'Wall balls', legacyName: 'Wall Balls · Lanzamientos de balón' }
     ]
   }
@@ -180,7 +180,7 @@ const $ = id => document.getElementById(id);
 
 /* --- Persistencia ------------------------------------------------------- */
 
-const STORE_KEY = 'gim.v3'; // se conserva la clave; version: 6 añade distancia en kilómetros
+const STORE_KEY = 'gim.v3'; // version: 6 añade distancia; la unidad la define el ejercicio
 const LEGACY_V2 = 'gim.v2';
 const LEGACY_KEY = 'gymData';
 const SESSION_KEY = 'gim.session';
@@ -522,7 +522,9 @@ function exercisesOf(routineId) {
       equip: source ? source.equip : e.equip || '',
       tracksLoad: source ? source.tracksLoad : e.tracksLoad !== false,
       tracksSetsOnly: source ? source.tracksSetsOnly : e.tracksSetsOnly === true,
-      tracksDistance: source ? source.tracksDistance : e.tracksDistance === true
+      tracksDistance: source ? source.tracksDistance : e.tracksDistance === true,
+      distanceUnit: source ? source.distanceUnit : 'km',
+      hideLoad: source ? source.hideLoad : false
     });
   });
   return routine.exercises.concat(extra);
@@ -1067,7 +1069,7 @@ function renderLog() {
   const rows = exercisesOf(routineId).map((exercise, index) => {
     const values = draftOf(routineId, exercise.id);
     const distanceOnly = exercise.tracksDistance === true;
-    const tracksLoad = !distanceOnly && exercise.tracksLoad !== false;
+    const tracksLoad = exercise.tracksLoad !== false;
     const setsOnly = exercise.tracksSetsOnly === true;
     const exerciseName = selectedExerciseName(exercise, values);
     const previous = lastRecordOf(exerciseName, exercise.id, exercise.legacyName);
@@ -1129,9 +1131,9 @@ function renderLog() {
           id: inputId('distance'), class: 'input--decimal', type: 'text', inputmode: 'decimal',
           pattern: '[0-9]*[.,]?[0-9]*', autocomplete: 'off',
           value: values.distance || '', placeholder: '—', dataset: { field: 'distance' },
-          'aria-label': 'Distancia (km)'
+          'aria-label': 'Distancia (' + exercise.distanceUnit + ')'
         }),
-        el('span', { class: 'field__unit', text: 'km', 'aria-hidden': 'true' })
+        el('span', { class: 'field__unit', text: exercise.distanceUnit, 'aria-hidden': 'true' })
       )
     ) : null;
     const loadField = tracksLoad
@@ -1152,13 +1154,15 @@ function renderLog() {
         );
 
     return el('li', {
-      class: 'ex' + (distanceOnly ? ' ex--distance' : '') + (setsOnly ? ' ex--sets-only' : '') + (isRowDone(values, tracksLoad, setsOnly, distanceOnly) ? ' ex--done' : ''),
+      class: 'ex' + (distanceOnly ? ' ex--distance' : '') + (distanceOnly && tracksLoad ? ' ex--distance-load' : '')
+        + (exercise.hideLoad ? ' ex--no-load' : '') + (setsOnly ? ' ex--sets-only' : '')
+        + (isRowDone(values, tracksLoad, setsOnly, distanceOnly) ? ' ex--done' : ''),
       dataset: { ex: exercise.id }
     },
       el('span', { class: 'ex__num', text: pad2(index + 1), 'aria-hidden': 'true' }),
       nameBlock,
       el('div', { class: 'ex__fields' },
-        distanceOnly ? distanceField : setsOnly ? null : loadField,
+        distanceOnly ? (tracksLoad ? loadField : distanceField) : setsOnly || exercise.hideLoad ? null : loadField,
         el('p', { class: 'field' },
           el('label', { class: 'field__label', for: inputId('sets'), text: 'Series' }),
           el('input', {
@@ -1166,7 +1170,7 @@ function renderLog() {
             value: values.sets, placeholder: '—', dataset: { field: 'sets' }
           })
         ),
-        setsOnly || distanceOnly ? null : el('p', { class: 'field' },
+        distanceOnly && tracksLoad ? distanceField : setsOnly || distanceOnly ? null : el('p', { class: 'field' },
           el('label', { class: 'field__label', for: inputId('reps'), text: 'Reps' }),
           el('input', {
             id: inputId('reps'), type: 'number', inputmode: 'numeric', step: '1', min: '0',
@@ -1208,7 +1212,14 @@ function renderLog() {
 function previousLabel(record, tracksLoad, setsOnly = false, distanceOnly = false) {
   if (distanceOnly || num(record.distance) > 0) {
     const parts = [];
-    if (num(record.distance) > 0) parts.push(distanceFormat.format(num(record.distance)) + ' km');
+    if (tracksLoad && num(record.load) > 0) parts.push(kg(num(record.load)));
+    if (num(record.distance) > 0) {
+      const unit = knownExercise(record.name)?.distanceUnit || 'km';
+      parts.push(distanceFormat.format(num(record.distance)) + ' ' + unit);
+    } else if (num(record.reps) > 0) {
+      // Hasta actualizar la copia, los registros antiguos conservan sus reps.
+      parts.push(num(record.reps) + ' reps');
+    }
     if (num(record.sets) > 0) parts.push(num(record.sets) + ' series');
     return parts.join(' · ') || '—';
   }
@@ -1222,7 +1233,7 @@ function previousLabel(record, tracksLoad, setsOnly = false, distanceOnly = fals
 }
 
 function isRowDone(values, tracksLoad, setsOnly = false, distanceOnly = false) {
-  if (distanceOnly) return num(values.distance) > 0 && num(values.sets) > 0;
+  if (distanceOnly) return num(values.distance) > 0 && num(values.sets) > 0 && (!tracksLoad || num(values.load) > 0);
   const sets = num(values.sets), reps = num(values.reps);
   if (setsOnly) return sets > 0;
   if (!(sets > 0 && reps > 0)) return false;
@@ -1798,7 +1809,7 @@ function comparisonData(sessions) {
     session.entries.forEach(entry => {
       const key = keyOf(entry, session);
       if (!references.has(key)) references.set(key, entry);
-      const score = item => progressValue(item) ?? (isAbdominalEntry(session, item) ? num(item.sets) : num(item.reps));
+      const score = item => progressValue(item) ?? (isAbdominalEntry(session, item) ? num(item.sets) : num(item.distance) || num(item.reps));
       if (!entries.has(key) || score(entry) > score(entries.get(key))) entries.set(key, entry);
     });
     return entries;
@@ -1815,13 +1826,17 @@ function comparisonData(sessions) {
         }
         const load = num(entry.load);
         const reps = num(entry.reps);
+        const distance = num(entry.distance);
+        const distanceUnit = knownExercise(entry.name)?.distanceUnit || 'km';
         const setsOnly = isAbdominalEntry(session, entry) && num(entry.sets) > 0;
         return {
-          value: setsOnly ? num(entry.sets) : (load > 0 ? load : reps),
-          unit: setsOnly ? 'series' : (load > 0 ? 'kg' : 'reps'),
+          value: setsOnly ? num(entry.sets) : (load > 0 ? load : distance > 0 ? distance : reps),
+          unit: setsOnly ? 'series' : (load > 0 ? 'kg' : distance > 0 ? distanceUnit : 'reps'),
           load,
           sets: num(entry.sets),
-          reps
+          reps,
+          distance,
+          distanceUnit
         };
       })
     };
@@ -1936,6 +1951,13 @@ function paintComparisonChart() {
 
 function comparisonCell(item) {
   if (!item) return '—';
+  if (item.distance > 0) {
+    const parts = [];
+    if (item.load > 0) parts.push(kg(item.load));
+    parts.push(distanceFormat.format(item.distance) + ' ' + item.distanceUnit);
+    if (item.sets > 0) parts.push(item.sets + ' series');
+    return parts.join(' · ');
+  }
   if (item.unit === PROGRESS_REPS.unit) {
     return nf1.format(item.value) + ' ' + item.unit + ' · ' + progressScheme(item, PROGRESS_REPS);
   }
@@ -2107,7 +2129,7 @@ async function completeSession() {
       exerciseId: exercise.historyId || exercise.id,
       name,
       equip: exercise.equip || '',
-      load: distanceOnly || setsOnly || exercise.tracksLoad === false ? '' : (load === '' ? '' : load),
+      load: setsOnly || exercise.tracksLoad === false ? '' : (load === '' ? '' : load),
       sets: sets === '' ? '' : sets,
       reps: distanceOnly || setsOnly ? '' : (reps === '' ? '' : reps),
       ...(distanceOnly ? { distance: num(values.distance) } : {}),
@@ -2250,14 +2272,17 @@ function editSession(id) {
   $('editSessionNote').value = session.note || '';
   $('editSessionEntries').replaceChildren(...session.entries.map((entry, index) => {
     const setsOnly = isAbdominalEntry(session, entry);
-    const distanceOnly = knownExercise(entry.name)?.tracksDistance === true;
+    const exercise = knownExercise(entry.name);
+    const distanceOnly = exercise?.tracksDistance === true;
+    const tracksLoad = exercise?.tracksLoad !== false;
     return el('fieldset', { class: 'edit-session__entry', dataset: { editEntry: String(index) } },
       el('legend', { class: 'edit-session__name', text: entry.name }),
-      el('div', { class: 'edit-session__fields' + (distanceOnly ? ' edit-session__fields--distance' : '') },
-        distanceOnly ? editNumberField('Distancia (km)', 'distance', entry.distance || '')
-          : setsOnly ? null : editNumberField('Carga (kg)', 'load', entry.load),
+      el('div', { class: 'edit-session__fields' + ((distanceOnly && !tracksLoad) || exercise?.hideLoad ? ' edit-session__fields--distance' : '') },
+        distanceOnly && !tracksLoad ? editNumberField('Distancia (' + exercise.distanceUnit + ')', 'distance', entry.distance || '')
+          : setsOnly || exercise?.hideLoad ? null : editNumberField('Carga (kg)', 'load', entry.load),
         editNumberField('Series', 'sets', entry.sets),
-        setsOnly || distanceOnly ? null : editNumberField('Repeticiones', 'reps', entry.reps),
+        distanceOnly && tracksLoad ? editNumberField('Distancia (' + exercise.distanceUnit + ')', 'distance', entry.distance || '')
+          : setsOnly || distanceOnly ? null : editNumberField('Repeticiones', 'reps', entry.reps),
         el('label', { class: 'field edit-session__note' },
           el('span', { class: 'field__label', text: 'Nota' }),
           el('input', { type: 'text', value: entry.note || '', dataset: { editField: 'note' } })
@@ -2283,11 +2308,11 @@ function saveEditedSession(event) {
       const field = input.dataset.editField;
       entry[field] = field === 'note' ? input.value.trim() : num(input.value);
     });
-    if (knownExercise(entry.name)?.tracksDistance) {
-      entry.load = '';
+    const exercise = knownExercise(entry.name);
+    if (exercise?.tracksDistance && num(entry.distance) > 0) {
       entry.reps = '';
     }
-    if (isAbdominalEntry(session, entry)) {
+    if (isAbdominalEntry(session, entry) || exercise?.tracksLoad === false) {
       entry.load = '';
     }
   });
@@ -2761,7 +2786,10 @@ function bindEvents() {
     const tracksLoad = exercise.tracksLoad !== false;
     const distanceOnly = exercise.tracksDistance === true;
     const fieldsChanged = distanceOnly !== row.classList.contains('ex--distance') || setsOnly !== row.classList.contains('ex--sets-only')
-      || (!setsOnly && !distanceOnly && tracksLoad !== !!row.querySelector('[data-field="load"]'));
+      || (exercise.hideLoad === true) !== row.classList.contains('ex--no-load')
+      || (distanceOnly && tracksLoad) !== row.classList.contains('ex--distance-load')
+      || (distanceOnly && row.querySelector('[data-field="distance"]')?.getAttribute('aria-label') !== 'Distancia (' + exercise.distanceUnit + ')')
+      || (!setsOnly && !distanceOnly && !exercise.hideLoad && tracksLoad !== !!row.querySelector('[data-field="load"]'));
     if (!fieldsChanged) {
       const previous = lastRecordOf(exercise.name.trim(), exercise.id);
       const hint = row.querySelector('.ex__last');

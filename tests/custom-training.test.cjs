@@ -36,7 +36,7 @@ vm.runInContext(`(async () => {
   assert.equal(validLogCopy(state), true);
   assert.equal(state.activeId, 'h');
   assert.equal(exercisesOf('h').length, 1);
-  assert.equal(exercisesOf('h')[0].tracksLoad, undefined);
+  assert.equal(exercisesOf('h')[0].tracksLoad, false);
   assert.equal(state.draft.h.xrun.note, '4 × 1 km');
   assert.deepEqual(personalExerciseGroups().find(group => group.routine.id === 'h').names, [
     'Carrera en cinta', 'Skierg', 'Sled push',
@@ -167,6 +167,67 @@ vm.runInContext(`(async () => {
   assert.equal(legacyH.extra.h[0].name, 'Sled push');
   assert.equal(legacyH.sessions[0].entries[0].name, 'Sled push');
   assert.equal(legacyH.sessions[0].entries[0].load, 100);
+  // HYROX usa metros sin confundirlos con reps, kilómetros ni tonelaje.
+  for (const [name, id, loaded, distance] of [
+    ['Skierg', 'h1', false, true], ['Rowing', 'h5', false, true],
+    ['Farmer carry', 'h6', true, true], ['Sandbag lunge', 'h7', true, true],
+    ['Burpees broad jumps', 'h4', false, false]
+  ]) {
+    state = emptyLog();
+    state.activeId = 'a';
+    state.extra.a = [{ id: 'xhyrox', name }];
+    state.draft.a = { xhyrox: { load: '24,5', sets: '3', reps: '12', distance: '250,5', note: 'Prueba metros' } };
+    realRenderLog();
+    const row = document.getElementById('logRows').children.find(item => item.dataset.ex === 'xhyrox');
+    const controls = descendants(row);
+    const fields = controls.filter(item => item.tag === 'input').map(item => item.dataset.field);
+    assert.equal(fields.includes('load'), loaded, name);
+    assert.equal(fields.includes('distance'), distance, name);
+    assert.equal(fields.includes('reps'), !distance, name);
+    assert.ok(!controls.some(item => item.attrs.text === 'Peso corporal'), name);
+    if (distance) {
+      assert.equal(controls.find(item => item.dataset.field === 'distance').attrs['aria-label'], 'Distancia (m)');
+    }
+    await completeSession();
+    const session = state.sessions[0];
+    const entry = session.entries[0];
+    assert.equal(session.routineId, 'a');
+    assert.equal(entry.exerciseId, id);
+    assert.equal(entry.load, loaded ? 24.5 : '');
+    assert.equal(entry.reps, distance ? '' : 12);
+    assert.equal(entry.distance, distance ? 250.5 : undefined);
+    assert.equal(entry.sets, 3);
+    assert.equal(entry.note, 'Prueba metros');
+    assert.equal(session.volume, 0);
+    if (distance) {
+      assert.equal(historyEntryLabel(session, entry), (loaded ? '24,5 kg · ' : '') + '250,5 m · 3 series');
+      assert.equal(comparisonCell(comparisonData([session])[0].values[0]), historyEntryLabel(session, entry));
+    }
+    const snapshot = JSON.parse(JSON.stringify(state));
+    assert.ok(validStoreCopy({ version: 6, users: [{ id: 'test', name: 'Prueba' }], logs: { test: snapshot } }));
+    state = normaliseLog(snapshot);
+    assert.equal(state.sessions[0].entries[0].distance, entry.distance);
+    state.activeId = 'a';
+    await repeatLast();
+    assert.equal(state.draft.a.xhyrox.load, loaded ? '24.5' : '');
+    assert.equal(state.draft.a.xhyrox.distance, distance ? '250.5' : undefined);
+    // El editor del historial presenta exactamente los mismos tipos de campo.
+    openModal = () => {};
+    const dialog = document.getElementById('editSessionDialog');
+    dialog.querySelector = () => null;
+    editSession(session.id);
+    const hyroxFieldset = document.getElementById('editSessionEntries').children[0];
+    const editFields = descendants(hyroxFieldset).filter(item => item.tag === 'input').map(item => item.dataset.editField);
+    assert.equal(editFields.includes('load'), loaded, name);
+    assert.equal(editFields.includes('distance'), distance, name);
+    assert.equal(editFields.includes('reps'), !distance, name);
+  }
+  // Los registros anteriores se conservan hasta que el usuario entregue su copia.
+  const oldMeters = normaliseLog({ sessions: [{ iso: '2026-12-01T10:00:00Z', entries: [
+    { name: 'Skierg', sets: 4, reps: 500, load: '' }
+  ] }] });
+  assert.equal(oldMeters.sessions[0].entries[0].reps, 500);
+  assert.equal(oldMeters.sessions[0].entries[0].distance, undefined);
   // Todos los extras comparten el selector y sus referencias por nombre.
   for (const routine of SPLIT) {
     state = emptyLog();

@@ -2032,3 +2032,16 @@ button.day-activity:hover { border-color: var(--calendar-color); }
 .ex--distance .ex__note { grid-column: 1 / -1; }
 .log .ex--distance .field__label { display: block; }
 .edit-session__fields--distance { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
+/* HYROX: distancia con carga y burpees sin campo de carga. */
+.ex--distance-load .ex__fields { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.ex--no-load { grid-template-columns: 34px minmax(0, 1fr) 34px; }
+.ex--no-load .ex__name { grid-column: 2; }
+.ex--no-load .ex__tools { grid-column: 3; grid-row: 1; }
+.ex--no-load .ex__fields { display: grid; grid-column: 1 / -1; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.ex--no-load .ex__note { grid-column: 1 / -1; }
+.log .ex--no-load .field__label { display: block; }
+@media (max-width: 460px) {
+  .ex--distance-load .ex__fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ex--distance-load .ex__fields > .field:first-child { grid-column: 1 / -1; }
+}

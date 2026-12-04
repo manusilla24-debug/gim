@@ -185,6 +185,14 @@ con todas las sesiones. El enlace antiguo `#progreso` abre ahora Historial.
   El catálogo no añade filas automáticamente. H conserva borrador e historial,
   admite exportación e importación y aparece en calendario y comparación.
   Es opcional y no interviene en la recomendación de A–D.
+  Skierg y Rowing muestran distancia en metros, series y notas, sin carga ni
+  repeticiones. Farmer carry y Sandbag lunge mantienen carga y series, con
+  distancia en metros en lugar de repeticiones. Burpees broad jumps conserva
+  series, repeticiones y notas sin campo de carga. Estas opciones se aplican
+  también al añadir los ejercicios a otros bloques. La unidad depende del
+  ejercicio: los metros de HYROX y los kilómetros de cinta se guardan en
+  `distance`, manteniendo el formato de copia versión 6. Los registros previos
+  no se convierten automáticamente de repeticiones a metros.
 - **Ejercicios extra en A–E y H**: al pulsar **Añadir ejercicio** puedes escribir un
   nombre nuevo o usar **Elegir ya existente**. Los programados mantienen su bloque
   A–D en el catálogo; todos los añadidos se agrupan en E, independientemente del
@@ -326,7 +334,7 @@ La versión 5 del almacén añadió `otherDays`, una lista
 de fechas locales (`AAAA-MM-DD`) por atleta para las marcas de Otros. Se conserva
 la clave `gim.v3` del navegador y se leen las copias de versiones 3 y 4 con esa
 lista vacía cuando no existe. Las nuevas copias indican versión 6, que añade
-`distance` en kilómetros a los ejercicios de carrera y mantiene compatibilidad
+`distance` (kilómetros en cinta y metros en los ejercicios HYROX indicados) y mantiene compatibilidad
 con las versiones 3, 4 y 5. Se rechazan fechas y tipos de distancia inválidos
 al importar. La versión 4 añadió `note` a cada sesión: los datos
 anteriores conservan sensaciones vacías, y las nuevas se validan como texto y se
