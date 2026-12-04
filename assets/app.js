@@ -2640,6 +2640,21 @@ function renderAll() {
 }
 
 function bindEvents() {
+  // Escala fija en web y PWA; conserva el desplazamiento y el teclado habitual.
+  document.addEventListener('keydown', event => {
+    if ((event.ctrlKey || event.metaKey) && ['+', '-', '=', '0'].includes(event.key)) event.preventDefault();
+  }, { capture: true });
+  document.addEventListener('wheel', event => {
+    if (event.ctrlKey || event.metaKey) event.preventDefault();
+  }, { passive: false, capture: true });
+  // Safari expone el pellizco mediante eventos propios.
+  for (const type of ['gesturestart', 'gesturechange']) {
+    document.addEventListener(type, event => event.preventDefault(), { passive: false, capture: true });
+  }
+  document.addEventListener('touchmove', event => {
+    if (event.touches.length > 1) event.preventDefault();
+  }, { passive: false, capture: true });
+
   $('closeCalendarDay').addEventListener('click', () => $('calendarDayDialog').close());
   $('calendarDayDialog').addEventListener('close', () => {
     const session = state.sessions.find(item => item.id === $('calendarDayDialog').returnValue);

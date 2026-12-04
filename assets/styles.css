@@ -190,7 +190,7 @@
 
 *, *::before, *::after { box-sizing: border-box; }
 
-html { -webkit-text-size-adjust: 100%; overflow-x: clip; }
+html { -webkit-text-size-adjust: 100%; overflow-x: clip; touch-action: pan-x pan-y; }
 
 body {
   margin: 0;
@@ -397,7 +397,7 @@ body {
 .week__head .iconbtn { width: 44px; height: 44px; font-size: 26px; flex-shrink: 0; }
 .week__heading { min-width: 0; text-align: center; }
 .week__heading .card__sub { margin-top: 4px; font-size: 12px; }
-.week__days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); margin: 16px 0; touch-action: pan-y pinch-zoom; }
+.week__days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); margin: 16px 0; touch-action: pan-y; }
 .week__day { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; min-height: 72px; padding: 4px 0; border: 0; border-radius: var(--radius); background: transparent; color: var(--ink); cursor: pointer; }
 .week__day:hover { background: var(--accent-wash); }
 .week__weekday { color: var(--muted); font-size: 11px; font-weight: 600; }

@@ -20,6 +20,10 @@ El tema oscuro utiliza fondo negro puro y superficies de cristal gris neutro.
 El desenfoque se limita a cabecera, selector de atleta y barra de acciones;
 sin soporte de `backdrop-filter` se conserva el fondo tintado y legible.
 Respeta las preferencias de movimiento reducido y transparencia reducida.
+La web y la PWA solicitan una escala fija y bloquean el zoom por pellizco,
+doble toque, Ctrl/Cmd con rueda y atajos de teclado dentro de la página.
+Las opciones del navegador y la ampliación del sistema pueden imponerse a estas
+restricciones; no se pueden desactivar desde la aplicación.
 En móvil, la cabecera tiene fondo sólido y sin desenfoque para evitar sombras
 del contenido situado detrás. El menú inferior comparte ancho y márgenes laterales
 con los paneles en móvil y escritorio, respetando las áreas seguras de la pantalla.
