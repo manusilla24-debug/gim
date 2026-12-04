@@ -24,6 +24,9 @@ La web y la PWA solicitan una escala fija y bloquean el zoom por pellizco,
 doble toque, Ctrl/Cmd con rueda y atajos de teclado dentro de la página.
 Las opciones del navegador y la ampliación del sistema pueden imponerse a estas
 restricciones; no se pueden desactivar desde la aplicación.
+En pantallas móviles o con puntero táctil, los textos de la interfaz no se
+seleccionan ni muestran el menú de copiar al mantener pulsado. Los campos de
+entrada y notas conservan la selección, la copia y el pegado habituales.
 En móvil, la cabecera tiene fondo sólido y sin desenfoque para evitar sombras
 del contenido situado detrás. El menú inferior comparte ancho y márgenes laterales
 con los paneles en móvil y escritorio, respetando las áreas seguras de la pantalla.
