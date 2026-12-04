@@ -22,6 +22,10 @@ vm.runInContext(read('assets/app.js').replace(/boot\(\);\s*$/, ''), context);
     assert.equal(recommendedRoutine(acSameDay).id, 'b');
     assert.equal(recommendedRoutine([...acSameDay, session('b', '04')]).id, 'd');
     const history = [session('a', '09'), session('b', '08'), session('c', '07'), session('d', '10')];
+    // E y H quedan fuera aunque no tengan sesiones o sean los más antiguos.
+    assert.deepEqual(SPLIT.filter(routine => !routine.optional).map(routine => routine.id), ['a', 'b', 'c', 'd']);
+    assert.equal(recommendedRoutine([...history, session('e', '01'), session('h', '02')]).id, 'c');
+    assert.equal(recommendedRoutine([...history, session('e', '30'), session('h', '31')]).id, 'c');
     const before = JSON.stringify(history);
     assert.equal(recommendedRoutine(history).id, 'c');
     assert.equal(recommendedRoutine(history.slice().reverse()).id, 'c');
@@ -55,6 +59,14 @@ vm.runInContext(read('assets/app.js').replace(/boot\(\);\s*$/, ''), context);
     // Eliminar la sesión recién cerrada devuelve la prioridad al bloque C.
     await deleteSession(state.sessions[0].id);
     assert.equal(recommendedRoutine().id, 'c');
+    // Cerrar HYROX vuelve al bloque recomendado de fuerza.
+    state.activeId = 'h';
+    state.extra.h = [{ id: 'xrun', name: 'Carrera en cinta' }];
+    state.draft.h = { xrun: { distance: '1', sets: '4', note: '' } };
+    await completeSession();
+    assert.equal(state.sessions[0].routineId, 'h');
+    assert.equal(state.activeId, 'c');
+    assert.equal(state.nextId, 'c');
     state = emptyLog();
     assert.equal(recommendedRoutine().id, 'a');
   })()`, context);

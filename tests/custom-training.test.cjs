@@ -30,6 +30,22 @@ vm.runInContext(`(async () => {
   assert.equal(exercisesOf('e').length, 0);
   assert.equal(recommendedRoutine().id, 'a');
   assert.equal(validLogCopy({ extra: { e: 'inválido' } }), false);
+  // H empieza vacío, su catálogo no se convierte en filas al recargar.
+  state = normaliseLog({ activeId: 'h', extra: { h: [{ id: 'xrun', name: 'Carrera en cinta' }] },
+    draft: { h: { xrun: { sets: '4', note: '4 × 1 km' } } } });
+  assert.equal(validLogCopy(state), true);
+  assert.equal(state.activeId, 'h');
+  assert.equal(exercisesOf('h').length, 1);
+  assert.equal(exercisesOf('h')[0].tracksLoad, undefined);
+  assert.equal(state.draft.h.xrun.note, '4 × 1 km');
+  assert.deepEqual(personalExerciseGroups().find(group => group.routine.id === 'h').names, [
+    'Carrera en cinta', 'Skierg', 'Sled push',
+    'Sled pull', 'Burpees broad jumps',
+    'Rowing', 'Farmer carry',
+    'Sandbag lunge', 'Wall balls'
+  ]);
+  state = emptyLog();
+  assert.equal(exercisesOf('h').length, 0);
   const record = (exerciseId, name, load = 20, note = '') => ({ exerciseId, name, load, sets: 3, reps: 10, note });
   state.sessions = [{ id: 'old', routineId: 'a', iso: '2026-10-01T12:00:00Z', entries: [
     record('a1', 'Press de banca inclinado'), record('b2', 'Remo en polea baja'),
@@ -38,7 +54,7 @@ vm.runInContext(`(async () => {
   assert.ok(personalExerciseNames().includes('Sentadilla libre'));
   assert.ok(personalExerciseNames().includes('Extensión de hombro unilateral'));
   assert.equal(personalExerciseNames().filter(name => name === 'Remo en polea baja').length, 1);
-  assert.deepEqual(personalExerciseGroups().map(group => group.routine.code), ['A', 'B', 'C', 'D', 'E']);
+  assert.deepEqual(personalExerciseGroups().map(group => group.routine.code), ['A', 'B', 'C', 'D', 'E', 'H']);
   assert.equal(personalExerciseNames()[0], 'Press de banca inclinado');
   assert.ok(personalExerciseNames().indexOf('Fondos') < personalExerciseNames().indexOf('Jalón al pecho'));
   assert.ok(personalExerciseNames().indexOf('Press militar') < personalExerciseNames().indexOf('Sentadilla libre'));
@@ -116,8 +132,42 @@ vm.runInContext(`(async () => {
   state = emptyLog();
   assert.ok(personalExerciseNames().includes('Press de banca inclinado'));
   assert.ok(!personalExerciseNames().includes('Ejercicio propio'));
-  // Todos los extras comparten el selector y sus referencias por nombre.
   const descendants = item => [item, ...(item.children || []).flatMap(child => typeof child === 'object' ? descendants(child) : [])];
+  // Distancia conserva decimales, no suma kilos y se copia desde el historial.
+  state = emptyLog();
+  state.activeId = 'h';
+  state.extra.h = [{ id: 'xrun', name: 'Carrera en cinta' }];
+  state.draft.h = { xrun: { distance: '1,25', sets: '4', load: '80', reps: '10', note: 'Ritmo suave' } };
+  realRenderLog();
+  const runControls = descendants(document.getElementById('logRows'));
+  assert.ok(runControls.some(item => item.dataset.field === 'distance'));
+  assert.ok(!runControls.some(item => ['load', 'reps'].includes(item.dataset.field)));
+  assert.ok(isRowDone(state.draft.h.xrun, false, false, true));
+  assert.equal(validLogCopy({ draft: { h: { xrun: { distance: {} } } } }), false);
+  assert.equal(validLogCopy({ draft: { h: { xrun: { distance: Infinity } } } }), false);
+  await completeSession();
+  const runSession = state.sessions[0];
+  const runEntry = runSession.entries[0];
+  assert.equal(runEntry.exerciseId, 'h0');
+  assert.equal(runEntry.distance, 1.25);
+  assert.equal(runEntry.sets, 4);
+  assert.equal(runEntry.load, '');
+  assert.equal(runEntry.reps, '');
+  assert.equal(runSession.volume, 0);
+  assert.equal(historyEntryLabel(runSession, runEntry), '1,25 km · 4 series');
+  state = normaliseLog(JSON.parse(JSON.stringify(state)));
+  assert.equal(state.sessions[0].entries[0].distance, 1.25);
+  assert.ok(validStoreCopy({ version: 6, users: [{ id: 'test', name: 'Prueba' }], logs: { test: state } }));
+  state.activeId = 'h';
+  await repeatLast();
+  assert.equal(state.draft.h.xrun.distance, '1.25');
+  assert.equal(state.draft.h.xrun.sets, '4');
+  const legacyH = normaliseLog({ extra: { h: [{ id: 'oldh', name: 'Sled Push · Empuje de trineo' }] },
+    sessions: [{ iso: '2026-12-01T10:00:00Z', entries: [{ name: 'Sled Push · Empuje de trineo', load: 100 }] }] });
+  assert.equal(legacyH.extra.h[0].name, 'Sled push');
+  assert.equal(legacyH.sessions[0].entries[0].name, 'Sled push');
+  assert.equal(legacyH.sessions[0].entries[0].load, 100);
+  // Todos los extras comparten el selector y sus referencias por nombre.
   for (const routine of SPLIT) {
     state = emptyLog();
     state.activeId = routine.id;

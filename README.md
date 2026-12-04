@@ -152,11 +152,11 @@ con todas las sesiones. El enlace antiguo `#progreso` abre ahora Historial.
   cuenta una sola vez en el total y en «Este mes»; cada bloque se conserva por
   separado en el historial. «Ritmo» cuenta días entrenados sin pausas de más de
   siete días entre ellos. Los días marcados como «Otros» no suman entrenamientos.
-- **Bloque E · Entreno personalizado**, en dorado y debajo de C y D en móvil.
+- **Bloque E · Entreno personalizado**, en dorado y debajo de C en móvil.
   Empieza vacío: pulsa **Añadir ejercicio** y escribe su nombre o usa el mismo
   tipo de desplegable que en el resto de la app: **Elegir ya existente** ofrece
   todos los ejercicios y variantes de A–D, aunque todavía no tengan registros,
-  además de los nombres creados por el atleta. Se agrupan en orden A, B, C, D y E,
+  además de los nombres creados por el atleta. Se agrupan en orden A, B, C, D, E y H,
   respetando el orden de la rutina y mostrando cada nombre una sola vez.
   Escribir un nombre nuevo añade
   un ejercicio reutilizable. Progresión muestra cada ejercicio una sola vez y
@@ -169,7 +169,19 @@ con todas las sesiones. El enlace antiguo `#progreso` abre ahora Historial.
   Utiliza el formato de datos vigente, sin migrar ni borrar los registros previos.
   El dorsal **Entreno X** cuenta días distintos e incluye el día actual: cerrar
   varios bloques hoy no aumenta ese número.
-- **Ejercicios extra en A–E**: al pulsar **Añadir ejercicio** puedes escribir un
+- **Bloque H · HYROX**, en gris, a la derecha de E y debajo de Pierna en móvil.
+  Funciona como el personalizado: empieza con «Sin ejercicios todavía» y permite
+  añadir, quitar y reutilizar ejercicios. El desplegable incluye «Bloque H · HYROX»:
+  Carrera en cinta, Skierg, Sled push, Sled pull, Burpees broad jumps, Rowing,
+  Farmer carry, Sandbag lunge y Wall balls, en ese orden. Carrera en cinta muestra
+  Distancia (km, admite decimales) y Series en dos columnas iguales, con Notas
+  debajo; no pide carga ni repeticiones. La distancia se conserva al recargar,
+  cerrar, editar y copiar sesiones, y al exportar/importar. El formato interno
+  sube a versión 6 y admite copias anteriores; mantiene la clave `gim.v3`.
+  El catálogo no añade filas automáticamente. H conserva borrador e historial,
+  admite exportación e importación y aparece en calendario y comparación.
+  Es opcional y no interviene en la recomendación de A–D.
+- **Ejercicios extra en A–E y H**: al pulsar **Añadir ejercicio** puedes escribir un
   nombre nuevo o usar **Elegir ya existente**. Los programados mantienen su bloque
   A–D en el catálogo; todos los añadidos se agrupan en E, independientemente del
   entrenamiento donde los uses. Un mismo nombre comparte referencias, progresión
@@ -306,11 +318,13 @@ versión; el borrador se guarda antes de salir.
 
 ## Datos anteriores
 
-El contenido del almacén pasa a la versión 5 para añadir `otherDays`, una lista
+La versión 5 del almacén añadió `otherDays`, una lista
 de fechas locales (`AAAA-MM-DD`) por atleta para las marcas de Otros. Se conserva
 la clave `gim.v3` del navegador y se leen las copias de versiones 3 y 4 con esa
-lista vacía cuando no existe. Las nuevas copias indican versión 5; se rechazan
-fechas inválidas al importar. La versión 4 añadió `note` a cada sesión: los datos
+lista vacía cuando no existe. Las nuevas copias indican versión 6, que añade
+`distance` en kilómetros a los ejercicios de carrera y mantiene compatibilidad
+con las versiones 3, 4 y 5. Se rechazan fechas y tipos de distancia inválidos
+al importar. La versión 4 añadió `note` a cada sesión: los datos
 anteriores conservan sensaciones vacías, y las nuevas se validan como texto y se
 limitan a 2000 caracteres.
 

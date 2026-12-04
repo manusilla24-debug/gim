@@ -66,6 +66,21 @@ const SPLIT = [
   {
     id: 'e', code: 'E', name: 'Entreno personalizado', focus: 'A tu medida',
     optional: true, exercises: []
+  },
+  {
+    id: 'h', code: 'H', name: 'HYROX', focus: 'Preparación Hyrox',
+    optional: true, exercises: [],
+    catalogExercises: [
+      { id: 'h0', name: 'Carrera en cinta', tracksDistance: true },
+      { id: 'h1', name: 'Skierg', legacyName: 'SkiErg' },
+      { id: 'h2', name: 'Sled push', legacyName: 'Sled Push · Empuje de trineo' },
+      { id: 'h3', name: 'Sled pull', legacyName: 'Sled Pull · Arrastre de trineo' },
+      { id: 'h4', name: 'Burpees broad jumps', legacyName: 'Burpee Broad Jumps · Burpees con salto' },
+      { id: 'h5', name: 'Rowing', legacyName: 'Rowing · Remo en ergómetro' },
+      { id: 'h6', name: 'Farmer carry', legacyName: 'Farmers Carry · Paseo del granjero' },
+      { id: 'h7', name: 'Sandbag lunge', legacyName: 'Sandbag Lunges · Zancadas con saco' },
+      { id: 'h8', name: 'Wall balls', legacyName: 'Wall Balls · Lanzamientos de balón' }
+    ]
   }
 ];
 
@@ -89,7 +104,7 @@ function emptyLog() {
 }
 
 function emptyStore() {
-  return { version: 5, users: [], lastUserId: '', logs: {} };
+  return { version: 6, users: [], lastUserId: '', logs: {} };
 }
 
 let store = emptyStore();
@@ -108,6 +123,7 @@ let weekSelectedDay = new Date();
 /* --- Utilidades --------------------------------------------------------- */
 
 const nf1 = new Intl.NumberFormat('es-ES', { maximumFractionDigits: 1 });
+const distanceFormat = new Intl.NumberFormat('es-ES', { maximumFractionDigits: 3 });
 const nf0 = new Intl.NumberFormat('es-ES', { maximumFractionDigits: 0 });
 const dateLong = new Intl.DateTimeFormat('es-ES', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
 const dateShort = new Intl.DateTimeFormat('es-ES', { day: '2-digit', month: '2-digit', year: '2-digit' });
@@ -164,7 +180,7 @@ const $ = id => document.getElementById(id);
 
 /* --- Persistencia ------------------------------------------------------- */
 
-const STORE_KEY = 'gim.v3'; // se conserva la clave; version: 5 añade fechas de Otros
+const STORE_KEY = 'gim.v3'; // se conserva la clave; version: 6 añade distancia en kilómetros
 const LEGACY_V2 = 'gim.v2';
 const LEGACY_KEY = 'gymData';
 const SESSION_KEY = 'gim.session';
@@ -203,8 +219,17 @@ function normaliseLog(log) {
   if (!Array.isArray(clean.sessions)) clean.sessions = [];
   clean.otherDays = Array.isArray(clean.otherDays) ? [...new Set(clean.otherDays.filter(validDayKey))].sort() : [];
   clean.sessions.forEach(session => {
+    if (session.routineId === 'h' && session.name === 'HIROX') session.name = 'HYROX';
     session.note = typeof session.note === 'string' ? session.note.trim().slice(0, 2000) : '';
   });
+  // Los nombres anteriores de H siguen asociados a los mismos ejercicios.
+  const renameH = entry => {
+    const source = ROUTINE_BY_ID.get('h').catalogExercises.find(item => item.legacyName === entry.name
+      || item.name.toLowerCase() === entry.name);
+    if (source) entry.name = source.name;
+  };
+  Object.values(clean.extra).filter(Array.isArray).forEach(rows => rows.forEach(renameH));
+  clean.sessions.forEach(session => (Array.isArray(session.entries) ? session.entries : []).forEach(renameH));
   normaliseExerciseVariants(clean.sessions);
   clean.sessions.sort((a, b) => new Date(b.iso) - new Date(a.iso));
   return clean;
@@ -229,7 +254,7 @@ function validDayKey(value) {
 
 function validRecordFields(row) {
   return isDataObject(row)
-    && ['load', 'sets', 'reps'].every(key => row[key] === undefined
+    && ['load', 'sets', 'reps', 'distance'].every(key => row[key] === undefined
       || typeof row[key] === 'string' || (typeof row[key] === 'number' && Number.isFinite(row[key])))
     && ['note', 'variant', 'equip', 'exerciseId'].every(key => row[key] === undefined || typeof row[key] === 'string');
 }
@@ -249,7 +274,7 @@ function validLogCopy(log) {
   if (log.extra !== undefined && (!isDataObject(log.extra) || !Object.entries(log.extra).every(([id, rows]) =>
     safeDataId(id) && Array.isArray(rows) && rows.every(row => isDataObject(row) && safeDataId(row.id) && typeof row.name === 'string'
       && ['equip', 'legacyName', 'variantLabel', 'defaultVariant'].every(key => row[key] === undefined || typeof row[key] === 'string')
-      && ['tracksLoad', 'tracksSetsOnly', 'custom'].every(key => row[key] === undefined || typeof row[key] === 'boolean')
+      && ['tracksLoad', 'tracksSetsOnly', 'tracksDistance', 'custom'].every(key => row[key] === undefined || typeof row[key] === 'boolean')
       && (row.variants === undefined || (Array.isArray(row.variants) && row.variants.every(name => typeof name === 'string'))))
   ))) return false;
   return true;
@@ -257,7 +282,7 @@ function validLogCopy(log) {
 
 function validStoreCopy(value) {
   if (!isDataObject(value) || !Array.isArray(value.users) || !isDataObject(value.logs)) return false;
-  if (value.version !== undefined && ![3, 4, 5].includes(value.version)) return false;
+  if (value.version !== undefined && ![3, 4, 5, 6].includes(value.version)) return false;
   const ids = new Set();
   return value.users.every(user => {
     if (!isDataObject(user) || !safeDataId(user.id) || typeof user.name !== 'string' || ids.has(user.id)) return false;
@@ -315,7 +340,7 @@ function load() {
     try {
       const parsed = JSON.parse(raw);
       store = Object.assign(emptyStore(), parsed);
-      store.version = 5;
+      store.version = 6;
       if (!Array.isArray(store.users)) store.users = [];
       store.users.forEach(user => { store.logs[user.id] = normaliseLog(store.logs[user.id]); });
       return;
@@ -496,15 +521,16 @@ function exercisesOf(routineId) {
       custom: true, historyId: source ? source.id : e.id,
       equip: source ? source.equip : e.equip || '',
       tracksLoad: source ? source.tracksLoad : e.tracksLoad !== false,
-      tracksSetsOnly: source ? source.tracksSetsOnly : e.tracksSetsOnly === true
+      tracksSetsOnly: source ? source.tracksSetsOnly : e.tracksSetsOnly === true,
+      tracksDistance: source ? source.tracksDistance : e.tracksDistance === true
     });
   });
   return routine.exercises.concat(extra);
 }
 
 function knownExercise(name) {
-  return SPLIT.flatMap(routine => routine.exercises).find(exercise =>
-    exercise.name === name || (exercise.variants || []).includes(name));
+  return SPLIT.flatMap(routine => routine.exercises.concat(routine.catalogExercises || [])).find(exercise =>
+    exercise.name === name || exercise.legacyName === name || (exercise.variants || []).includes(name));
 }
 
 /* Rutina completa y nombres creados por el atleta, sin mezclar otros perfiles. */
@@ -518,7 +544,7 @@ function personalExerciseGroups() {
   };
   const groups = SPLIT.map(routine => {
     const names = [];
-    routine.exercises.forEach(exercise => {
+    (routine.catalogExercises || routine.exercises).forEach(exercise => {
       (exercise.variants || [exercise.name]).forEach(name => addName(names, name));
     });
     return { routine, names };
@@ -547,7 +573,7 @@ function selectedExerciseName(exercise, values) {
 
 /* Las variantes compartidas siguen al movimiento, no a su hueco en la rutina. */
 function historyGroupOf(name, exerciseId) {
-  const exercise = SPLIT.flatMap(routine => routine.exercises).find(item => item.id === exerciseId);
+  const exercise = SPLIT.flatMap(routine => routine.exercises.concat(routine.catalogExercises || [])).find(item => item.id === exerciseId);
   return exercise && exercise.historyGroup && exercise.variants.includes(name) ? exercise.historyGroup : '';
 }
 
@@ -559,7 +585,7 @@ function matchesHistoryEntry(entry, name, exerciseId, legacyName) {
 function lastRecordOf(name, exerciseId, legacyName) {
   for (const session of state.sessions) {
     const hit = session.entries.find(e => matchesHistoryEntry(e, name, exerciseId, legacyName)
-      && (num(e.load) > 0 || num(e.reps) > 0 || num(e.sets) > 0));
+      && (num(e.distance) > 0 || num(e.load) > 0 || num(e.reps) > 0 || num(e.sets) > 0));
     if (hit) return { record: hit, iso: session.iso };
   }
   return null;
@@ -1040,7 +1066,8 @@ function renderLog() {
   const routineId = state.activeId;
   const rows = exercisesOf(routineId).map((exercise, index) => {
     const values = draftOf(routineId, exercise.id);
-    const tracksLoad = exercise.tracksLoad !== false;
+    const distanceOnly = exercise.tracksDistance === true;
+    const tracksLoad = !distanceOnly && exercise.tracksLoad !== false;
     const setsOnly = exercise.tracksSetsOnly === true;
     const exerciseName = selectedExerciseName(exercise, values);
     const previous = lastRecordOf(exerciseName, exercise.id, exercise.legacyName);
@@ -1048,7 +1075,7 @@ function renderLog() {
     const previousHint = previous
       ? el('span', { class: 'ex__last ex__last--record' },
           'Última: ',
-          el('b', { text: previousLabel(previous.record, tracksLoad, setsOnly) }),
+          el('b', { text: previousLabel(previous.record, tracksLoad, setsOnly, distanceOnly) }),
           ' · ' + relativeDay(previous.iso))
       : el('span', { class: 'ex__last', text: 'Sin registro previo' });
 
@@ -1095,6 +1122,18 @@ function renderLog() {
           previousHint
         );
 
+    const distanceField = distanceOnly ? el('p', { class: 'field field--unit' },
+      el('label', { class: 'field__label', for: inputId('distance'), text: 'Distancia' }),
+      el('span', { class: 'field__box' },
+        el('input', {
+          id: inputId('distance'), class: 'input--decimal', type: 'text', inputmode: 'decimal',
+          pattern: '[0-9]*[.,]?[0-9]*', autocomplete: 'off',
+          value: values.distance || '', placeholder: '—', dataset: { field: 'distance' },
+          'aria-label': 'Distancia (km)'
+        }),
+        el('span', { class: 'field__unit', text: 'km', 'aria-hidden': 'true' })
+      )
+    ) : null;
     const loadField = tracksLoad
       ? el('p', { class: 'field field--unit' },
           el('label', { class: 'field__label', for: inputId('load'), text: 'Carga' }),
@@ -1113,13 +1152,13 @@ function renderLog() {
         );
 
     return el('li', {
-      class: 'ex' + (setsOnly ? ' ex--sets-only' : '') + (isRowDone(values, tracksLoad, setsOnly) ? ' ex--done' : ''),
+      class: 'ex' + (distanceOnly ? ' ex--distance' : '') + (setsOnly ? ' ex--sets-only' : '') + (isRowDone(values, tracksLoad, setsOnly, distanceOnly) ? ' ex--done' : ''),
       dataset: { ex: exercise.id }
     },
       el('span', { class: 'ex__num', text: pad2(index + 1), 'aria-hidden': 'true' }),
       nameBlock,
       el('div', { class: 'ex__fields' },
-        setsOnly ? null : loadField,
+        distanceOnly ? distanceField : setsOnly ? null : loadField,
         el('p', { class: 'field' },
           el('label', { class: 'field__label', for: inputId('sets'), text: 'Series' }),
           el('input', {
@@ -1127,7 +1166,7 @@ function renderLog() {
             value: values.sets, placeholder: '—', dataset: { field: 'sets' }
           })
         ),
-        setsOnly ? null : el('p', { class: 'field' },
+        setsOnly || distanceOnly ? null : el('p', { class: 'field' },
           el('label', { class: 'field__label', for: inputId('reps'), text: 'Reps' }),
           el('input', {
             id: inputId('reps'), type: 'number', inputmode: 'numeric', step: '1', min: '0',
@@ -1136,7 +1175,7 @@ function renderLog() {
         )
       ),
       el('p', { class: 'field ex__note' },
-        el('label', { class: 'field__label', for: inputId('note'), text: setsOnly ? 'Notas' : 'Nota' }),
+        el('label', { class: 'field__label', for: inputId('note'), text: setsOnly || distanceOnly ? 'Notas' : 'Nota' }),
         el('input', {
           id: inputId('note'), type: 'text', value: values.note,
           placeholder: exerciseName === FONDOS.name ? 'Reps por serie, p. ej. 10 10 10' : 'Sensaciones, ajustes…',
@@ -1166,7 +1205,13 @@ function renderLog() {
   ]));
 }
 
-function previousLabel(record, tracksLoad, setsOnly = false) {
+function previousLabel(record, tracksLoad, setsOnly = false, distanceOnly = false) {
+  if (distanceOnly || num(record.distance) > 0) {
+    const parts = [];
+    if (num(record.distance) > 0) parts.push(distanceFormat.format(num(record.distance)) + ' km');
+    if (num(record.sets) > 0) parts.push(num(record.sets) + ' series');
+    return parts.join(' · ') || '—';
+  }
   if (setsOnly && num(record.sets) > 0) return num(record.sets) + ' series';
   const parts = [];
   if (tracksLoad && num(record.load) > 0) parts.push(kg(num(record.load)));
@@ -1176,7 +1221,8 @@ function previousLabel(record, tracksLoad, setsOnly = false) {
   return parts.join(' · ') || '—';
 }
 
-function isRowDone(values, tracksLoad, setsOnly = false) {
+function isRowDone(values, tracksLoad, setsOnly = false, distanceOnly = false) {
+  if (distanceOnly) return num(values.distance) > 0 && num(values.sets) > 0;
   const sets = num(values.sets), reps = num(values.reps);
   if (setsOnly) return sets > 0;
   if (!(sets > 0 && reps > 0)) return false;
@@ -2052,17 +2098,19 @@ async function completeSession() {
     const load = num(values.load), sets = num(values.sets), reps = num(values.reps);
     const name = (selectedExerciseName(exercise, values) || '').trim();
     const setsOnly = exercise.tracksSetsOnly === true;
+    const distanceOnly = exercise.tracksDistance === true;
     if (!name) continue;
     // En cualquier bloque, el título de un extra basta para guardarlo.
-    const hasValues = sets > 0 || values.note || (!setsOnly && (load > 0 || reps > 0));
+    const hasValues = num(values.distance) > 0 || sets > 0 || values.note || (!setsOnly && (load > 0 || reps > 0));
     if (!exercise.custom && !hasValues) continue;
     entries.push({
       exerciseId: exercise.historyId || exercise.id,
       name,
       equip: exercise.equip || '',
-      load: setsOnly || exercise.tracksLoad === false ? '' : (load === '' ? '' : load),
+      load: distanceOnly || setsOnly || exercise.tracksLoad === false ? '' : (load === '' ? '' : load),
       sets: sets === '' ? '' : sets,
-      reps: setsOnly ? '' : (reps === '' ? '' : reps),
+      reps: distanceOnly || setsOnly ? '' : (reps === '' ? '' : reps),
+      ...(distanceOnly ? { distance: num(values.distance) } : {}),
       note: String(values.note || '').trim()
     });
   }
@@ -2122,7 +2170,7 @@ async function repeatLast() {
   }
 
   const current = state.draft[routineId] || {};
-  const written = Object.values(current).some(row => row.load || row.sets || row.reps || row.note);
+  const written = Object.values(current).some(row => row.distance || row.load || row.sets || row.reps || row.note);
   if (written) {
     const ok = await confirmAction('Copiar la última sesión',
       'Se sustituye lo anotado hoy en este bloque por los valores del '
@@ -2140,6 +2188,7 @@ async function repeatLast() {
     const hit = hitIndex >= 0 ? unused.splice(hitIndex, 1)[0] : null;
     if (!hit) continue;
     draft[exercise.id] = {
+      ...(hit.distance !== undefined ? { distance: String(hit.distance) } : {}),
       load: hit.load === '' ? '' : String(hit.load),
       sets: hit.sets === '' ? '' : String(hit.sets),
       reps: hit.reps === '' ? '' : String(hit.reps),
@@ -2183,10 +2232,10 @@ function editNumberField(label, field, value) {
   return el('label', { class: 'field' },
     el('span', { class: 'field__label', text: label }),
     el('input', {
-      type: field === 'load' ? 'text' : 'number', inputmode: field === 'load' ? 'decimal' : 'numeric',
-      class: field === 'load' ? 'input--decimal' : null,
-      pattern: field === 'load' ? '[0-9]*[.,]?[0-9]*' : null,
-      step: field === 'load' ? null : '1', min: field === 'load' ? null : '0', value,
+      type: ['load', 'distance'].includes(field) ? 'text' : 'number', inputmode: ['load', 'distance'].includes(field) ? 'decimal' : 'numeric',
+      class: ['load', 'distance'].includes(field) ? 'input--decimal' : null,
+      pattern: ['load', 'distance'].includes(field) ? '[0-9]*[.,]?[0-9]*' : null,
+      step: ['load', 'distance'].includes(field) ? null : '1', min: ['load', 'distance'].includes(field) ? null : '0', value,
       dataset: { editField: field }
     })
   );
@@ -2201,12 +2250,14 @@ function editSession(id) {
   $('editSessionNote').value = session.note || '';
   $('editSessionEntries').replaceChildren(...session.entries.map((entry, index) => {
     const setsOnly = isAbdominalEntry(session, entry);
+    const distanceOnly = knownExercise(entry.name)?.tracksDistance === true;
     return el('fieldset', { class: 'edit-session__entry', dataset: { editEntry: String(index) } },
       el('legend', { class: 'edit-session__name', text: entry.name }),
-      el('div', { class: 'edit-session__fields' },
-        setsOnly ? null : editNumberField('Carga (kg)', 'load', entry.load),
+      el('div', { class: 'edit-session__fields' + (distanceOnly ? ' edit-session__fields--distance' : '') },
+        distanceOnly ? editNumberField('Distancia (km)', 'distance', entry.distance || '')
+          : setsOnly ? null : editNumberField('Carga (kg)', 'load', entry.load),
         editNumberField('Series', 'sets', entry.sets),
-        setsOnly ? null : editNumberField('Repeticiones', 'reps', entry.reps),
+        setsOnly || distanceOnly ? null : editNumberField('Repeticiones', 'reps', entry.reps),
         el('label', { class: 'field edit-session__note' },
           el('span', { class: 'field__label', text: 'Nota' }),
           el('input', { type: 'text', value: entry.note || '', dataset: { editField: 'note' } })
@@ -2232,6 +2283,10 @@ function saveEditedSession(event) {
       const field = input.dataset.editField;
       entry[field] = field === 'note' ? input.value.trim() : num(input.value);
     });
+    if (knownExercise(entry.name)?.tracksDistance) {
+      entry.load = '';
+      entry.reps = '';
+    }
     if (isAbdominalEntry(session, entry)) {
       entry.load = '';
     }
@@ -2281,7 +2336,7 @@ async function importData(file) {
   // Copia completa (todos los atletas)
   if (Array.isArray(incoming.users)) {
     if (!validStoreCopy(incoming)) { toast('El archivo no es una copia válida'); return; }
-    const restored = Object.assign(emptyStore(), incoming, { version: 5, logs: {} });
+    const restored = Object.assign(emptyStore(), incoming, { version: 6, logs: {} });
     restored.users.forEach(user => { restored.logs[user.id] = normaliseLog(incoming.logs[user.id]); });
     const ok = await confirmAction('Restaurar copia',
       'La copia trae ' + incoming.users.length + (incoming.users.length === 1 ? ' atleta' : ' atletas')
@@ -2478,7 +2533,7 @@ function historyEntryLabel(session, entry) {
     const reps = num(entry.reps);
     return reps > 0 ? reps + ' reps' : '—';
   }
-  return previousLabel(entry, num(entry.load) > 0);
+  return previousLabel(entry, num(entry.load) > 0, false, knownExercise(entry.name)?.tracksDistance === true);
 }
 
 function selectTab(name, focus) {
@@ -2649,7 +2704,7 @@ function bindEvents() {
       if (removeLabel) removeLabel.textContent = 'Quitar ' + event.target.value;
     }
     else {
-      if (field === 'load') event.target.value = decimalText(event.target.value);
+      if (['load', 'distance'].includes(field)) event.target.value = decimalText(event.target.value);
       updateDraft(row.dataset.ex, field, event.target.value);
     }
   });
@@ -2677,7 +2732,7 @@ function bindEvents() {
     const values = {};
     inputs.forEach(input => { values[input.dataset.field] = input.value; });
     const tracksLoad = !!row.querySelector('[data-field="load"]');
-    row.classList.toggle('ex--done', isRowDone(values, tracksLoad, row.classList.contains('ex--sets-only')));
+    row.classList.toggle('ex--done', isRowDone(values, tracksLoad, row.classList.contains('ex--sets-only'), row.classList.contains('ex--distance')));
   });
   rows.addEventListener('click', event => {
     const button = event.target.closest('[data-remove]');
@@ -2689,13 +2744,14 @@ function bindEvents() {
     const exercise = exercisesOf(state.activeId).find(item => item.id === row.dataset.ex);
     const setsOnly = exercise.tracksSetsOnly === true;
     const tracksLoad = exercise.tracksLoad !== false;
-    const fieldsChanged = setsOnly !== row.classList.contains('ex--sets-only')
-      || (!setsOnly && tracksLoad !== !!row.querySelector('[data-field="load"]'));
+    const distanceOnly = exercise.tracksDistance === true;
+    const fieldsChanged = distanceOnly !== row.classList.contains('ex--distance') || setsOnly !== row.classList.contains('ex--sets-only')
+      || (!setsOnly && !distanceOnly && tracksLoad !== !!row.querySelector('[data-field="load"]'));
     if (!fieldsChanged) {
       const previous = lastRecordOf(exercise.name.trim(), exercise.id);
       const hint = row.querySelector('.ex__last');
       hint.textContent = previous
-        ? 'Última: ' + previousLabel(previous.record, tracksLoad, setsOnly) + ' · ' + relativeDay(previous.iso)
+        ? 'Última: ' + previousLabel(previous.record, tracksLoad, setsOnly, distanceOnly) + ' · ' + relativeDay(previous.iso)
         : 'Sin registro previo';
       hint.classList.toggle('ex__last--record', !!previous);
       row.querySelector('[data-field="savedExercise"]').value = personalExerciseNames().includes(exercise.name) ? exercise.name : '';
@@ -2814,7 +2870,7 @@ function bindEvents() {
     }
   });
   $('editSessionForm').addEventListener('input', event => {
-    if (event.target.dataset.editField === 'load') event.target.value = decimalText(event.target.value);
+    if (['load', 'distance'].includes(event.target.dataset.editField)) event.target.value = decimalText(event.target.value);
   });
   $('editSessionForm').addEventListener('submit', saveEditedSession);
   $('cancelEditSession').addEventListener('click', () => $('editSessionDialog').close());

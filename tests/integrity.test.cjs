@@ -169,23 +169,23 @@ vm.runInContext(read('assets/app.js').replace(/boot\(\);\s*$/, ''), context);
     // Sesiones anteriores sin sensaciones y copias nuevas con texto multilínea.
     const withoutNote = { ...old }; delete withoutNote.note;
     assert.equal(normaliseLog({ sessions: [withoutNote] }).sessions[0].note, '');
-    assert.equal(emptyStore().version, 5);
+    assert.equal(emptyStore().version, 6);
     const withNote = { ...payload, version: 4, logs: { test: { ...emptyLog(), sessions: [{ ...old, note: '  Buena energía.\\nÚltima serie difícil.  ' }] } } };
     await importData(file(withNote));
     state = store.logs.test;
     assert.equal(state.sessions[0].note, 'Buena energía.\\nÚltima serie difícil.');
-    assert.equal(store.version, 5);
+    assert.equal(store.version, 6);
     const savedNote = JSON.parse(localStorage.getItem(STORE_KEY));
     assert.equal(savedNote.logs.test.sessions[0].note, state.sessions[0].note);
     await importData(file(savedNote));
     assert.equal(store.logs.test.sessions[0].note, state.sessions[0].note);
     assert.equal(normaliseLog({ sessions: [{ ...old, note: 'x'.repeat(2500) }] }).sessions[0].note.length, 2000);
     await importData(file(payload));
-    assert.equal(store.version, 5);
+    assert.equal(store.version, 6);
     assert.equal(store.logs.test.sessions[0].note, '');
     localStorage.setItem(STORE_KEY, JSON.stringify(payload));
     load();
-    assert.equal(store.version, 5);
+    assert.equal(store.version, 6);
     assert.equal(store.logs.test.sessions[0].note, '');
     assert.equal(normaliseLog({ sessions: [] }).sessions.length, 0);
     // Otros solo conserva fechas válidas, sin modificar el historial ni el ciclo.
