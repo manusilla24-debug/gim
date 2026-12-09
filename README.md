@@ -122,8 +122,12 @@ con todas las sesiones. El enlace antiguo `#progreso` abre ahora Historial.
   sesiones para consultar una semana completa sin cambiar de mes.
   Debajo está **Otros**: «Marcar un día» abre un diálogo con el selector de fecha
   nativo del dispositivo. Permite marcar o desmarcar una fecha pasada o actual
-  en morado, sin nombres, notas ni entradas en el historial. Solo se guarda la
-  fecha por atleta, también en las copias JSON. No cuenta como sesión ni cambia
+  en morado, sin nombres, notas ni entradas en el historial. «Marcar como
+  entrenamiento: Sí / No» permite colorear también el día en los cuadraditos
+  de actividad. Por defecto es «No», también para marcas anteriores. Para
+  cambiarlo, selecciona una fecha marcada y pulsa «Guardar cambios»; «Quitar
+  marca» elimina ambas marcas. Se guarda por atleta y en las copias JSON.
+  No cuenta como sesión ni cambia
   el ciclo, el ritmo o las estadísticas. El calendario mensual muestra una etiqueta por bloque y otra para Otros;
   repetir un bloque el mismo día no duplica su etiqueta. El semanal conserva
   los círculos divididos en segmentos por bloque y Otros.
@@ -336,7 +340,11 @@ versión; el borrador se guarda antes de salir.
 La versión 5 del almacén añadió `otherDays`, una lista
 de fechas locales (`AAAA-MM-DD`) por atleta para las marcas de Otros. Se conserva
 la clave `gim.v3` del navegador y se leen las copias de versiones 3 y 4 con esa
-lista vacía cuando no existe. Las nuevas copias indican versión 6, que añade
+lista vacía cuando no existe. Las nuevas copias indican versión 7 y añaden
+`otherTrainingDays`, un subconjunto de `otherDays` que colorea únicamente el
+calendario de actividad (incluido su recuento de días activos). Las copias
+anteriores lo reciben vacío. Se rechazan fechas inválidas o ajenas a `otherDays`.
+Se mantiene la compatibilidad con las versiones 3, 4, 5 y 6. La versión 6 añade
 `distance` (kilómetros en cinta y metros en los ejercicios HYROX indicados) y mantiene compatibilidad
 con las versiones 3, 4 y 5. Se rechazan fechas y tipos de distancia inválidos
 al importar. La versión 4 añadió `note` a cada sesión: los datos

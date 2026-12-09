@@ -1,7 +1,7 @@
 /* Service worker: deja la aplicación utilizable sin conexión.
    Al cambiar archivos, sube VERSION para que se renueve la caché. */
 
-const VERSION = 'gim-2026-12-04-seleccion-solo-en-campos';
+const VERSION = 'gim-2026-12-09-otros-entrenamiento-opcional';
 const FONTS = 'gim-fuentes-1';
 
 const SHELL = [

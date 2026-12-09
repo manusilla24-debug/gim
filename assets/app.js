@@ -99,12 +99,13 @@ function emptyLog() {
     draft: {},      // draft[rutina][ejercicio] = { load, sets, reps, note }
     extra: {},      // extra[rutina] = [{ id, name }]
     sessions: [],   // más reciente primero
-    otherDays: []   // fechas locales marcadas como Otros, sin sesiones ni detalles
+    otherDays: [],  // fechas locales marcadas como Otros, sin sesiones ni detalles
+    otherTrainingDays: [] // subconjunto que colorea el calendario de actividad
   };
 }
 
 function emptyStore() {
-  return { version: 6, users: [], lastUserId: '', logs: {} };
+  return { version: 7, users: [], lastUserId: '', logs: {} };
 }
 
 let store = emptyStore();
@@ -180,7 +181,7 @@ const $ = id => document.getElementById(id);
 
 /* --- Persistencia ------------------------------------------------------- */
 
-const STORE_KEY = 'gim.v3'; // version: 6 añade distancia; la unidad la define el ejercicio
+const STORE_KEY = 'gim.v3'; // version: 7 añade Otros como entrenamiento solo en actividad
 const LEGACY_V2 = 'gim.v2';
 const LEGACY_KEY = 'gymData';
 const SESSION_KEY = 'gim.session';
@@ -218,6 +219,8 @@ function normaliseLog(log) {
   if (!isDataObject(clean.extra)) clean.extra = {};
   if (!Array.isArray(clean.sessions)) clean.sessions = [];
   clean.otherDays = Array.isArray(clean.otherDays) ? [...new Set(clean.otherDays.filter(validDayKey))].sort() : [];
+  clean.otherTrainingDays = Array.isArray(clean.otherTrainingDays)
+    ? [...new Set(clean.otherTrainingDays.filter(day => clean.otherDays.includes(day)))].sort() : [];
   clean.sessions.forEach(session => {
     if (session.routineId === 'h' && session.name === 'HIROX') session.name = 'HYROX';
     session.note = typeof session.note === 'string' ? session.note.trim().slice(0, 2000) : '';
@@ -262,6 +265,8 @@ function validRecordFields(row) {
 function validLogCopy(log) {
   if (!isDataObject(log)) return false;
   if (log.otherDays !== undefined && (!Array.isArray(log.otherDays) || !log.otherDays.every(validDayKey))) return false;
+  if (log.otherTrainingDays !== undefined && (!Array.isArray(log.otherTrainingDays)
+    || !log.otherTrainingDays.every(day => validDayKey(day) && (log.otherDays || []).includes(day)))) return false;
   if (log.sessions !== undefined && (!Array.isArray(log.sessions) || !log.sessions.every(session =>
     isDataObject(session) && typeof session.iso === 'string' && Number.isFinite(Date.parse(session.iso))
     && ['id', 'routineId', 'code', 'name', 'note'].every(key => session[key] === undefined || typeof session[key] === 'string')
@@ -282,7 +287,7 @@ function validLogCopy(log) {
 
 function validStoreCopy(value) {
   if (!isDataObject(value) || !Array.isArray(value.users) || !isDataObject(value.logs)) return false;
-  if (value.version !== undefined && ![3, 4, 5, 6].includes(value.version)) return false;
+  if (value.version !== undefined && ![3, 4, 5, 6, 7].includes(value.version)) return false;
   const ids = new Set();
   return value.users.every(user => {
     if (!isDataObject(user) || !safeDataId(user.id) || typeof user.name !== 'string' || ids.has(user.id)) return false;
@@ -340,7 +345,7 @@ function load() {
     try {
       const parsed = JSON.parse(raw);
       store = Object.assign(emptyStore(), parsed);
-      store.version = 6;
+      store.version = 7;
       if (!Array.isArray(store.users)) store.users = [];
       store.users.forEach(user => { store.logs[user.id] = normaliseLog(store.logs[user.id]); });
       return;
@@ -781,6 +786,7 @@ function renderActivity() {
     const key = dateKey(new Date(session.iso));
     trainedDays.add(key);
   });
+  state.otherTrainingDays.forEach(day => trainedDays.add(day));
   const end = new Date();
   end.setHours(12, 0, 0, 0);
   const start = new Date(end);
@@ -883,14 +889,18 @@ function calendarRing(colors, className) {
     })));
 }
 
-/* Otros solo guarda la fecha: no participa en sesiones, ciclo ni estadísticas. */
-function setOtherDay(key, marked) {
+/* Otros conserva su marca; entrenamiento solo afecta al calendario de actividad. */
+function setOtherDay(key, marked, training = false) {
   if (!currentUser || !validDayKey(key) || key > dateKey(new Date())) return false;
   const previous = state.otherDays;
+  const previousTraining = state.otherTrainingDays;
   state.otherDays = marked ? [...new Set(previous.concat(key))].sort() : previous.filter(day => day !== key);
+  state.otherTrainingDays = marked && training === true
+    ? [...new Set(previousTraining.concat(key))].sort() : previousTraining.filter(day => day !== key);
   try { writeStore(); }
   catch (e) {
     state.otherDays = previous;
+    state.otherTrainingDays = previousTraining;
     toast('No se pudo guardar: almacenamiento no disponible');
     return false;
   }
@@ -901,7 +911,9 @@ function updateOtherDay() {
   const key = $('otherDayDate').value;
   const marked = state.otherDays.includes(key);
   $('otherDayStatus').textContent = marked ? 'Este día está marcado en morado.' : 'Este día no está marcado.';
-  $('saveOtherDay').textContent = marked ? 'Quitar marca' : 'Marcar día';
+  $('otherDayTraining').value = state.otherTrainingDays.includes(key) ? 'yes' : 'no';
+  $('saveOtherDay').textContent = marked ? 'Guardar cambios' : 'Marcar día';
+  $('removeOtherDay').hidden = !marked;
 }
 
 function openOtherDay() {
@@ -2361,7 +2373,7 @@ async function importData(file) {
   // Copia completa (todos los atletas)
   if (Array.isArray(incoming.users)) {
     if (!validStoreCopy(incoming)) { toast('El archivo no es una copia válida'); return; }
-    const restored = Object.assign(emptyStore(), incoming, { version: 6, logs: {} });
+    const restored = Object.assign(emptyStore(), incoming, { version: 7, logs: {} });
     restored.users.forEach(user => { restored.logs[user.id] = normaliseLog(incoming.logs[user.id]); });
     const ok = await confirmAction('Restaurar copia',
       'La copia trae ' + incoming.users.length + (incoming.users.length === 1 ? ' atleta' : ' atletas')
@@ -2691,15 +2703,24 @@ function bindEvents() {
   $('otherDayDate').addEventListener('change', updateOtherDay);
   $('cancelOtherDay').addEventListener('click', () => $('otherDayDialog').close());
   $('otherDayDialog').addEventListener('close', () => $('addOtherDay').focus());
+  $('removeOtherDay').addEventListener('click', () => {
+    if (!setOtherDay($('otherDayDate').value, false)) return;
+    renderCalendar();
+    renderWeek();
+    renderActivity();
+    $('otherDayDialog').close();
+    toast('Marca de Otros quitada');
+  });
   $('otherDayForm').addEventListener('submit', event => {
     event.preventDefault();
     const key = $('otherDayDate').value;
     const marked = state.otherDays.includes(key);
-    if (!setOtherDay(key, !marked)) return;
+    if (!setOtherDay(key, true, $('otherDayTraining').value === 'yes')) return;
     renderCalendar();
     renderWeek();
+    renderActivity();
     $('otherDayDialog').close();
-    toast(marked ? 'Marca de Otros quitada' : 'Día marcado en Otros');
+    toast(marked ? 'Marca de Otros actualizada' : 'Día marcado en Otros');
   });
   // Selector de atleta
   $('profileList').addEventListener('click', event => {
